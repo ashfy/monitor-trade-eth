@@ -15,8 +15,15 @@ export const historyStart = (fwd, now) => {
   return Math.min(today, fwd.setup ? at(fwd.setup.date, 0) : today) - 25 * D;
 };
 
-function dailyText(fwd, s, day) {
-  const head = `[SIMULASI] Setup ETH ${s.date} (hari ${day} dari ${fwd.days})\nTren 4H: ${s.trend} · harga ${fmtUsd(s.price)}`;
+function dailyText(fwd, s, day, tag) {
+  if (fwd.rules.minAdx) {
+    // Versi B: ringkas, karena levelnya biasanya sama dengan versi A.
+    const h = `${tag} ETH ${s.date} (hari ${day} dari ${fwd.days})\nTren 4H: ${s.trend} · ADX ${fmtNum(s.adx, 1)} (batas ${fwd.rules.minAdx})`;
+    if (s.sideways) return `${h}\nPasar menyamping, hari ini libur.`;
+    if (!s.setups.length) return `${h}\nTidak ada setup karena tren tidak jelas.`;
+    return `${h}\nTren cukup kuat, setup dipakai:\n${s.setups.map((x) => `${x.id}. ${x.name}: trigger ${fmtNum(x.trigger)}, SL ${fmtNum(x.sl)}, TP ${fmtNum(x.tp)}`).join("\n")}`;
+  }
+  const head = `${tag} Setup ETH ${s.date} (hari ${day} dari ${fwd.days})\nTren 4H: ${s.trend} · harga ${fmtUsd(s.price)}`;
   if (!s.setups.length) return `${head}\nTidak ada setup hari ini karena tren tidak jelas.`;
   const rows = s.setups.map((x) => {
     const z = x.zone ? `masuk zona ${fmtNum(x.zone[0])}–${fmtNum(x.zone[1])}, lalu ` : "";
@@ -33,9 +40,10 @@ function statsText(fwd) {
  * Satu putaran. candles = 15M urut naik (boleh memuat candle berjalan).
  * Kembalikan { fwd, messages: [{key, text}], status }. fwd baru; yang lama tidak diubah.
  */
-export function stepForward(old, candles, now, source = "") {
+export function stepForward(old, candles, now, source = "", version = "A") {
+  const tag = `[SIMULASI versi ${version}]`, prefix = version === "A" ? "sim" : `sim${version}`;
   const fwd = structuredClone(old), messages = [];
-  const say = (key, text) => messages.push({ key: `sim|${key}`, text });
+  const say = (key, text) => messages.push({ key: `${prefix}|${key}`, text });
   if (!fwd.active) return { fwd, messages, status: "nonaktif" };
   const closed = candles.filter((c) => c.t + CANDLE_MS <= now);
   const today = wibDate(now), openAt = at(today, SETUP_HOUR), cutoff = at(today, fwd.config.cutoffHourWIB);
@@ -51,7 +59,7 @@ export function stepForward(old, candles, now, source = "") {
     for (const e of r?.events || []) {
       if (e.type === "zona") continue;
       const text = describeEvent(e, s).replace("Pasang limit", "Limit simulasi");
-      say(`${s.date}|${e.type}:${e.setupId}:${e.t}`, `[SIMULASI] ${fmtWIB(e.t, true)} WIB\n${text}`);
+      say(`${s.date}|${e.type}:${e.setupId}:${e.t}`, `${tag} ${fmtWIB(e.t, true)} WIB\n${text}`);
     }
     if (!t?.result) return;
     const id = `${s.date}-${t.setupId}`;
@@ -62,7 +70,7 @@ export function stepForward(old, candles, now, source = "") {
         openedAt: new Date(t.filledAt).toISOString(), closedAt: new Date(t.closedAt).toISOString(),
         source: `simulasi (${source})`, note: t.ambiguous ? "TP dan SL di candle yang sama, dihitung SL" : "",
       });
-    say(`${s.date}|rekap`, `[SIMULASI] ${statsText(fwd)}`);
+    say(`${s.date}|rekap`, `${tag} ${statsText(fwd)}`);
   };
 
   // 1) Lanjutkan setup yang ada, termasuk posisi yang belum selesai dari hari sebelumnya.
@@ -78,29 +86,31 @@ export function stepForward(old, candles, now, source = "") {
   if (!open && (over || broke)) {
     fwd.active = false;
     fwd.endedAt = new Date(now).toISOString();
-    say("selesai", `[SIMULASI] Forward test selesai${broke ? " karena modal simulasi habis" : ""}.\n${statsText(fwd)}`);
+    say("selesai", `${tag} Forward test selesai${broke ? " karena modal simulasi habis" : ""}.\n${statsText(fwd)}`);
     return { fwd, messages, status: "selesai" };
   }
 
   // 3) Setup baru, sekali sehari. Dilewati bila posisi lama masih terbuka saat jam setup.
   const busy = open || (last && Date.parse(last.closedAt) > openAt);
-  if (!over && !broke && !busy && now >= openAt && now < cutoff && fwd.setup?.date !== today) {
+  // Hari pertama harus mulai tepat pagi, supaya semua versi mendapat hari yang utuh.
+  const lateFirst = !fwd.start && now > openAt + 15 * 60000;
+  if (!lateFirst && !over && !broke && !busy && now >= openAt && now < cutoff && fwd.setup?.date !== today) {
     const past = closed.filter((c) => c.t + CANDLE_MS <= openAt);
     if (past.length < 2000 || openAt - (past[past.length - 1].t + CANDLE_MS) > HOUR) throw new Error("Data candle untuk setup belum lengkap");
     const b = buildSetups(past.filter((c) => c.t >= openAt - 25 * D), openAt, fwd.rules);
     fwd.start ||= today;
     fwd.setup = {
-      date: today, auto: true, trend: b.trend, price: b.price, setups: b.setups, cutoffHourWIB: fwd.config.cutoffHourWIB,
+      date: today, auto: true, trend: b.trend, price: b.price, adx: b.adx, sideways: b.sideways, setups: b.setups, cutoffHourWIB: fwd.config.cutoffHourWIB,
       // Hanya trigger sesudah setup terbit yang dihitung.
       activeFrom: new Date(Math.max(openAt, Math.ceil(now / CANDLE_MS - 1) * CANDLE_MS)).toISOString(),
-      updatedAt: new Date(now).toISOString(), note: `Simulasi otomatis · tren 4H ${b.trend}`,
+      updatedAt: new Date(now).toISOString(), note: `Simulasi versi ${version} · tren 4H ${b.trend} · ADX ${fmtNum(b.adx, 1)}${b.sideways ? " · menyamping, libur" : ""}`,
     };
     r = evaluate();
     record(r);
   }
   if (fwd.setup) {
     const day = Math.round((at(fwd.setup.date, 0) - at(fwd.start, 0)) / D) + 1;
-    say(`${fwd.setup.date}|setup`, dailyText(fwd, fwd.setup, day));
+    say(`${fwd.setup.date}|setup`, dailyText(fwd, fwd.setup, day, tag));
   }
   // Pesan setup harian selalu paling dulu.
   messages.sort((a, b) => b.key.endsWith("|setup") - a.key.endsWith("|setup"));

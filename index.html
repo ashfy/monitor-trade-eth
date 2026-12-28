@@ -47,7 +47,13 @@
 
       <div class="card" id="statusCard"></div>
       <div class="card">
-        <h3>Setup hari ini</h3>
+        <div class="row between">
+          <h3>Setup hari ini</h3>
+          <div class="seg" id="simSeg">
+            <button data-sim="a" class="on">Versi A</button>
+            <button data-sim="b">Versi B</button>
+          </div>
+        </div>
         <div id="setupList"></div>
       </div>
       <div class="card">
@@ -82,10 +88,15 @@
     <section class="view" id="view-jurnal">
       <div class="card">
         <div class="seg" id="jrSeg">
-          <button data-jr="simulasi" class="on">Simulasi</button>
+          <button data-jr="a" class="on">Versi A</button>
+          <button data-jr="b">Versi B</button>
           <button data-jr="manual">Manual</button>
         </div>
         <p class="small muted" id="jrInfo" style="margin:8px 0 0"></p>
+      </div>
+      <div class="card">
+        <h3>Perbandingan simulasi</h3>
+        <div id="compare"></div>
       </div>
       <div class="stats" id="stats"></div>
       <div class="card" id="equityCard">

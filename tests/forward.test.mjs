@@ -46,7 +46,7 @@ test("simulasi penuh: satu setup per hari, tidak ada trade tumpang tindih, berhe
 
 test("dipasang terlambat: trigger sebelum setup terbit tidak dihitung", () => {
   const now = Date.parse("2026-12-29T13:07:00+07:00");
-  const r = stepForward(fresh(), upTo(now), now);
+  const r = stepForward({ ...fresh(), start: "2026-12-20" }, upTo(now), now);
   assert.equal(r.fwd.setup.activeFrom, "2026-12-29T06:00:00.000Z");
   assert.equal(r.fwd.journal.length, 0);
 });
@@ -54,4 +54,22 @@ test("dipasang terlambat: trigger sebelum setup terbit tidak dihitung", () => {
 test("data kurang: gagal, bukan membuat setup asal", () => {
   const now = Date.parse("2026-12-29T07:01:00+07:00");
   assert.throws(() => stepForward(fresh(), upTo(now).slice(-500), now), /belum lengkap/);
+});
+
+test("hari pertama terlewat: mulai besok pagi", () => {
+  const now = Date.parse("2026-12-29T09:00:00+07:00"), next = Date.parse("2026-12-30T07:01:00+07:00");
+  assert.equal(stepForward(fresh(), upTo(now), now).fwd.setup, null);
+  assert.equal(stepForward(fresh(), upTo(next), next).fwd.start, "2026-12-30");
+});
+
+test("versi B: libur saat ADX di bawah batas, sama dengan A saat di atas", () => {
+  const now = Date.parse("2026-12-29T07:01:00+07:00");
+  const a = stepForward(fresh(), upTo(now), now).fwd.setup;
+  const v = (minAdx) => stepForward({ ...fresh(), rules: { ...base.rules, minAdx } }, upTo(now), now, "", "B");
+  assert.ok(a.setups.length > 0 && a.adx > 0);
+  const off = v(a.adx + 1), on = v(a.adx - 1);
+  assert.equal(off.fwd.setup.setups.length, 0);
+  assert.match(off.messages[0].text, /versi B[^]*libur/);
+  assert.deepEqual(on.fwd.setup.setups, a.setups);
+  assert.ok(on.messages.every((m) => m.key.startsWith("simB|")));
 });

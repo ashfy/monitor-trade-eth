@@ -9,6 +9,7 @@ export const AUTO_DEFAULT = {
   lookbackH: 24, // jam, untuk mencari puncak dan low terakhir
   slAtr: 1.5, // jarak SL dalam ATR 4H
   rr: 1.7, // target untung dibanding risiko
+  minAdx: 0, // 0 = tanpa filter; 25 = libur saat pasar menyamping
 };
 
 export function aggregate(c15, hours) {
@@ -32,6 +33,22 @@ export function atr(c, n = 14) {
   for (let i = from; i < c.length; i++) s += Math.max(c[i].h - c[i].l, Math.abs(c[i].h - c[i - 1].c), Math.abs(c[i].l - c[i - 1].c));
   return s / (c.length - from);
 }
+// ADX (Wilder): kuatnya tren, tanpa melihat arah. Di bawah ~25 dianggap menyamping.
+export function adx(c, n = 14) {
+  let tr = 0, p = 0, m = 0, a = null, k = 0;
+  for (let i = 1; i < c.length; i++) {
+    const u = c[i].h - c[i - 1].h, d = c[i - 1].l - c[i].l;
+    const x = Math.max(c[i].h - c[i].l, Math.abs(c[i].h - c[i - 1].c), Math.abs(c[i].l - c[i - 1].c));
+    const P = u > d && u > 0 ? u : 0, M = d > u && d > 0 ? d : 0;
+    if (i <= n) { tr += x; p += P; m += M; } else { tr += x - tr / n; p += P - p / n; m += M - m / n; }
+    if (i >= n) {
+      const dx = (100 * Math.abs(p - m)) / (p + m || 1);
+      k++;
+      a = a === null ? dx : k <= n ? a + (dx - a) / k : a + (dx - a) / n;
+    }
+  }
+  return a;
+}
 const r2 = (x) => Math.round(x * 100) / 100;
 
 export function analyze(c15, at) {
@@ -40,7 +57,7 @@ export function analyze(c15, at) {
   const cl = h4.map((c) => c.c);
   const price = past[past.length - 1].c, e20 = ema(cl, 20), e50 = ema(cl, 50);
   const trend = price < e50 && e20 < e50 ? "turun" : price > e50 && e20 > e50 ? "naik" : "tidak jelas";
-  return { past, price, e20, e50, atr: atr(h4), trend };
+  return { past, price, e20, e50, atr: atr(h4), adx: adx(h4), trend };
 }
 
 /** Kembalikan { trend, price, atr, setups } untuk satu hari. setups kosong = tidak ada setup. */
@@ -50,7 +67,8 @@ export function buildSetups(c15, at, opt = {}) {
   const recent = a.past.filter((c) => c.t >= at - o.lookbackH * H);
   const hi = Math.max(...recent.map((c) => c.h)), lo = Math.min(...recent.map((c) => c.l));
   const sides = o.trend === "both" ? ["short", "long"] : a.trend === "turun" ? ["short"] : a.trend === "naik" ? ["long"] : [];
-  const setups = [];
+  const setups = [], sideways = o.minAdx > 0 && !(a.adx > o.minAdx);
+  if (sideways) return { trend: a.trend, price: a.price, atr: a.atr, adx: r2(a.adx), sideways, setups };
   for (const side of sides) {
     const d = side === "short" ? -1 : 1; // arah untung
     const risk = o.slAtr * a.atr;
@@ -71,5 +89,5 @@ export function buildSetups(c15, at, opt = {}) {
     }
   }
   if (o.trend === "both") setups.forEach((s) => (s.id = s.id + (s.side === "short" ? "S" : "L")));
-  return { trend: a.trend, price: a.price, atr: a.atr, setups };
+  return { trend: a.trend, price: a.price, atr: a.atr, adx: r2(a.adx), sideways, setups };
 }
