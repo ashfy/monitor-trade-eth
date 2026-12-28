@@ -146,7 +146,11 @@ Deno.serve(async (req: Request) => {
   let status: string;
   try {
     if (new URL(req.url).searchParams.get("test") === "1") {
-      await telegram("Tes berhasil. Monitor Trade ETH sekarang jalan dari Supabase.");
+      // Tes lengkap: ambil harga, simpan ke GitHub, lalu kirim Telegram.
+      const { source, candles } = await fetchCandles("ETHUSDT", Date.now() - 3600 * 1000);
+      const { data: old, sha } = await ghRead("state.json");
+      await ghWrite("state.json", { ...old, source, checkedAt: new Date().toISOString() }, sha, "monitor: tes dari Supabase");
+      await telegram(`Tes lengkap berhasil dari Supabase. Harga ETH ${fmtUsd(candles.at(-1).c)} (${source}), simpan ke GitHub OK.`);
     }
     status = await run();
   } catch (e) {

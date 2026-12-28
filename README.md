@@ -11,8 +11,9 @@ index.html              Web app (GitHub Pages)
 assets/engine.js        Mesin aturan trade (dipakai web app dan monitor)
 assets/app.js           Logika web app
 assets/style.css        Tampilan
-scripts/monitor.mjs     Monitor server, dijalankan GitHub Actions tiap 5 menit
-.github/workflows/      Jadwal monitor
+supabase/               Monitor server: Edge Function + jadwal pg_cron tiap menit
+scripts/monitor.mjs     Monitor cadangan, dijalankan manual lewat GitHub Actions
+.github/workflows/      Workflow cadangan (manual)
 data/config.json        Aturan trading (risiko, kurs, leverage, rasio minimal, dst.)
 data/setup.json         Setup hari ini (diisi dari web app)
 data/journal.json       Jurnal trade (sudah berisi 6 trade 9–14 Nov)
@@ -43,7 +44,7 @@ tests/                  Tes mesin aturan (npm test)
    - Chat `@BotFather`, kirim `/newbot`, simpan token bot.
    - Kirim pesan apa saja ke bot barumu, buka `https://api.telegram.org/bot<TOKEN>/getUpdates`, catat angka `chat.id`.
    - Di repo: *Settings → Secrets and variables → Actions → New repository secret*: `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID`.
-7. **Tes monitor:** tab *Actions → Monitor trade → Run workflow*. Kalau hijau, monitor sudah jalan otomatis tiap 5 menit.
+7. **Tes monitor:** tab *Actions → Monitor trade → Run workflow* menjalankan monitor cadangan sekali.
 
 ## Pemakaian harian
 
@@ -51,12 +52,16 @@ tests/                  Tes mesin aturan (npm test)
 2. Tab **Pantau** menampilkan chart, status, dan kejadian. Saat trigger terpenuhi, kartu status memberi tahu harga limit, SL, TP, dan ukuran posisi yang harus dipasang di Binance. Telegram juga mengirim pesan yang sama.
 3. Saat TP atau SL kena, trade otomatis masuk ke **Jurnal**. Kalau hasil di Binance berbeda, tekan **ubah** dan isi P/L sebenarnya.
 
+## Monitor server (Supabase)
+
+Monitor jalan di project Supabase `monitor-trade` tiap menit. Secret yang dipakai: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GH_TOKEN` (token GitHub, berlaku 90 hari, perlu diganti sebelum habis). Cek kesehatan: tabel `heartbeat` mencatat waktu dan hasil putaran terakhir.
+
 ## Batasan yang perlu diketahui
 
-- **Jadwal GitHub Actions tidak tepat waktu.** Cron 5 menit sering telat 5–15 menit, kadang lebih saat GitHub sibuk. Web app yang sedang dibuka di HP menghitung ulang tiap 15 detik, jadi untuk momen penting lebih cepat lihat di app.
+- **Notifikasi dicek tiap menit**, tetapi trigger baru muncul setelah candle 15M tutup.
 - **Binance Futures menolak server di AS**, termasuk server GitHub Actions. Monitor server otomatis memakai harga **spot** Binance (`data-api.binance.vision`), yang biasanya selisih beberapa dolar dari perp. Web app mencoba Futures dulu, lalu pindah ke Spot kalau Futures tidak bisa diakses dari jaringanmu. Sumber data selalu ditulis di pesan Telegram dan di app.
 - **Repo publik berarti jurnal juga publik.** Token dan secret Telegram tidak ikut terlihat.
-- **GitHub mematikan jadwal workflow** kalau repo tidak ada aktivitas selama 60 hari. Menyimpan setup dari web app sudah dihitung sebagai aktivitas.
+- **Project Supabase gratis bisa dijeda** setelah seminggu tanpa aktivitas. Kalau notifikasi berhenti, cek status project-nya.
 - Hasil di app adalah simulasi dari candle 15M. Pucuk harga di Binance bisa berbeda, terutama kalau SL atau TP hanya tersentuh tipis. Selalu cocokkan dengan Order History.
 - Ini alat bantu disiplin, bukan nasihat keuangan.
 

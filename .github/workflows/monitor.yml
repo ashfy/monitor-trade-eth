@@ -1,8 +1,7 @@
 name: Monitor trade
 
 on:
-  schedule:
-    - cron: "3-58/5 * * * *"   # tiap 5 menit (GitHub bisa telat beberapa menit)
+  # Jadwal otomatis pindah ke Supabase (supabase/setup.sql). Workflow ini cadangan, dijalankan manual.
   workflow_dispatch:
 
 permissions:
