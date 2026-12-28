@@ -3,7 +3,8 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import {
   evaluateDay, describeEvent, fmtWIB, fmtIdr, fmtUsd, CANDLE_MS, DEFAULT_CONFIG,
-} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@11b84ebd6f0678903adbead14c38ac0b0322fd40/assets/engine.js";
+} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@50592edc364a1e47761f05de64374d2783ed58ff/assets/engine.js";
+import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@50592edc364a1e47761f05de64374d2783ed58ff/assets/forward.js";
 
 const REPO = "ashfy/monitor-trade-eth";
 const env = (k: string) => Deno.env.get(k) || "";
@@ -40,9 +41,9 @@ const SOURCES: [string, string][] = [
   ["binance-futures", "https://fapi.binance.com/fapi/v1/klines"],
   ["binance-spot", "https://data-api.binance.vision/api/v3/klines"],
 ];
-async function fetchCandles(symbol: string, start: number) {
+async function fetchCandles(symbol: string, start: number, sources = SOURCES) {
   const errors: string[] = [];
-  for (const [name, base] of SOURCES) {
+  for (const [name, base] of sources) {
     try {
       const r = await fetch(`${base}?symbol=${symbol}&interval=15m&startTime=${start}&limit=1000`, {
         signal: AbortSignal.timeout(10000),
@@ -75,6 +76,33 @@ async function notifyOnce(key: string, text: string) {
   await telegram(text);
   const ins = await db.from("sent_events").insert({ key });
   if (ins.error) throw new Error("Database: " + ins.error.message);
+}
+
+// Forward test otomatis: terpisah dari setup dan jurnal manual.
+async function fetchHistory(symbol: string, start: number) {
+  const all = new Map<number, any>();
+  let from = start;
+  for (let i = 0; i < 8; i++) {
+    const r = await fetchCandles(symbol, from, SOURCES.slice(0, 1)); // Futures saja, supaya data simulasi konsisten
+    for (const c of r.candles) all.set(c.t, c);
+    if (r.candles.length < 1000) break;
+    from = r.candles.at(-1).t + CANDLE_MS;
+  }
+  return { source: SOURCES[0][0], candles: [...all.values()].sort((a, b) => a.t - b.t) };
+}
+async function runForward() {
+  const { data: fwd, sha } = await ghRead("forward.json");
+  if (!fwd.active) return "nonaktif";
+  const now = Date.now();
+  const { source, candles } = await fetchHistory(fwd.config.symbol, historyStart(fwd, now));
+  const out = stepForward(fwd, candles, now, source);
+  // Simpan dulu baru kirim pesan. Pesan yang gagal dicoba lagi menit berikutnya.
+  if (JSON.stringify(out.fwd) !== JSON.stringify(fwd)) {
+    if (!out.fwd.active) for (const m of out.messages) await notifyOnce(m.key, m.text);
+    await ghWrite("forward.json", out.fwd, sha, `simulasi: ${out.status}`);
+  }
+  for (const m of out.messages) await notifyOnce(m.key, m.text);
+  return `${out.status} (${source})`;
 }
 
 async function run() {
@@ -152,7 +180,10 @@ Deno.serve(async (req: Request) => {
       await ghWrite("state.json", { ...old, source, checkedAt: new Date().toISOString() }, sha, "monitor: tes dari Supabase");
       await telegram(`Tes lengkap berhasil dari Supabase. Harga ETH ${fmtUsd(candles.at(-1).c)} (${source}), simpan ke GitHub OK.`);
     }
-    status = await run();
+    const res = await Promise.allSettled([run(), runForward()]);
+    ok = res.every((x) => x.status === "fulfilled");
+    status = res.map((x, i) => `${i ? "simulasi" : "manual"}: ${x.status === "fulfilled" ? x.value : x.reason.message}`).join(" | ");
+    if (!ok) console.error(status);
   } catch (e) {
     ok = false;
     status = (e as Error).message;

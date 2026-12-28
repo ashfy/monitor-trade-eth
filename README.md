@@ -72,3 +72,7 @@ npm test
 ```
 
 Tes memakai candle nyata 15 Nov 2026 dan beberapa kasus buatan (long breakout, rasio kurang, tidak menyeberang, SL dan TP di candle yang sama, lewat batas waktu).
+
+## Forward test otomatis (simulasi)
+
+Tiap hari pukul 07.00 WIB monitor menyusun setup sendiri (`assets/autosetup.js`), memantaunya, dan mencatat hasilnya di `data/forward.json` selama 30 hari. Tanpa uang sungguhan. Aturan dan pengaturannya dikunci sejak hari pertama, jadi perubahan di tab Atur tidak mempengaruhi simulasi.
