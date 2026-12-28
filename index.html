@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e1116" />
+  <title>Monitor Trade ETH</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="ticker">
+      <div class="pair">ETH/USDT <span class="muted">Perp</span></div>
+      <div class="price mono" id="price">–</div>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="statusPill">memuat…</span>
+      <span class="muted small" id="sourceLabel"></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- PANTAU -->
+    <section class="view active" id="view-pantau">
+      <div class="card chart-card">
+        <div class="row between">
+          <div class="seg" id="tfSeg">
+            <button data-tf="15m" class="on">15M</button>
+            <button data-tf="1h">1J</button>
+            <button data-tf="4h">4J</button>
+          </div>
+          <div class="seg" id="lineSeg"></div>
+        </div>
+        <div id="chart"></div>
+        <div class="legend small muted">
+          <span><i class="sw zone"></i>Zona</span>
+          <span><i class="sw trig"></i>Trigger</span>
+          <span><i class="sw entry"></i>Entry</span>
+          <span><i class="sw sl"></i>SL</span>
+          <span><i class="sw tp"></i>TP</span>
+        </div>
+      </div>
+
+      <div class="card" id="statusCard"></div>
+      <div class="card">
+        <h3>Setup hari ini</h3>
+        <div id="setupList"></div>
+      </div>
+      <div class="card">
+        <h3>Kejadian</h3>
+        <ol class="timeline" id="timeline"></ol>
+        <p class="small muted" id="serverInfo"></p>
+      </div>
+    </section>
+
+    <!-- SETUP -->
+    <section class="view" id="view-setup">
+      <div class="card">
+        <h3>Setup harian</h3>
+        <p class="small muted">Isi level dari analisis. App yang memantau trigger, menghitung ukuran posisi, dan mencatat hasilnya.</p>
+        <div class="grid2">
+          <label>Tanggal (WIB)<input type="date" id="fDate" /></label>
+          <label>Batas trigger (jam WIB)<input type="number" id="fCutoff" min="1" max="24" step="1" /></label>
+        </div>
+        <label>Catatan<input type="text" id="fNote" placeholder="mis. tren 4H turun, hanya short" /></label>
+      </div>
+      <div id="setupForms"></div>
+      <div class="card sticky-actions">
+        <p class="small muted" id="saveMsg"></p>
+        <div class="row gap">
+          <button class="btn primary" id="btnSaveSetup">Simpan ke GitHub</button>
+          <button class="btn" id="btnPreviewSetup">Pratinjau di chart</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- JURNAL -->
+    <section class="view" id="view-jurnal">
+      <div class="stats" id="stats"></div>
+      <div class="card" id="equityCard">
+        <h3>Saldo per trade</h3>
+        <div id="equity"></div>
+      </div>
+      <div class="card">
+        <div class="row between">
+          <h3>Riwayat trade</h3>
+          <button class="btn small-btn" id="btnAddTrade">+ Tambah manual</button>
+        </div>
+        <form id="tradeForm" class="hidden">
+          <input type="hidden" id="tId" />
+          <div class="grid2">
+            <label>Tanggal<input type="date" id="tDate" required /></label>
+            <label>Arah<select id="tSide"><option value="short">Short</option><option value="long">Long</option></select></label>
+            <label>Setup<input type="text" id="tSetup" placeholder="Breakdown / Rejection" /></label>
+            <label>Hasil<select id="tResult"><option value="tp">Kena TP</option><option value="sl">Kena SL</option></select></label>
+            <label>Entry ($)<input type="number" step="0.01" id="tEntry" /></label>
+            <label>Exit ($)<input type="number" step="0.01" id="tExit" /></label>
+            <label>P/L bersih (rupiah)<input type="number" step="1000" id="tPnl" required /></label>
+            <label>Catatan<input type="text" id="tNote" /></label>
+          </div>
+          <div class="row gap">
+            <button class="btn primary" type="submit">Simpan</button>
+            <button class="btn" type="button" id="btnCancelTrade">Batal</button>
+          </div>
+        </form>
+        <div id="journalList"></div>
+      </div>
+    </section>
+
+    <!-- ATUR -->
+    <section class="view" id="view-atur">
+      <div class="card">
+        <h3>Koneksi GitHub</h3>
+        <p class="small muted">Token disimpan hanya di browser ini. Buat <em>fine-grained token</em> dengan akses <b>Contents: Read and write</b> untuk repo ini saja.</p>
+        <div class="grid2">
+          <label>Pemilik<input type="text" id="sOwner" placeholder="ashfy" /></label>
+          <label>Repo<input type="text" id="sRepo" placeholder="monitor-trade-eth" /></label>
+          <label>Branch<input type="text" id="sBranch" placeholder="main" /></label>
+          <label>Token<input type="password" id="sToken" placeholder="github_pat_…" autocomplete="off" /></label>
+        </div>
+        <div class="row gap">
+          <button class="btn primary" id="btnSaveConn">Simpan</button>
+          <button class="btn" id="btnTestConn">Tes koneksi</button>
+        </div>
+        <p class="small" id="connMsg"></p>
+      </div>
+      <div class="card">
+        <h3>Aturan trading</h3>
+        <p class="small muted">Disimpan di <code>data/config.json</code>, dipakai web app dan monitor server.</p>
+        <div class="grid2" id="cfgForm"></div>
+        <button class="btn primary" id="btnSaveCfg">Simpan aturan</button>
+        <p class="small" id="cfgMsg"></p>
+      </div>
+      <div class="card">
+        <h3>Notifikasi Telegram</h3>
+        <ol class="small steps">
+          <li>Chat <b>@BotFather</b> di Telegram, kirim <code>/newbot</code>, simpan token bot.</li>
+          <li>Kirim pesan apa saja ke bot barumu, lalu buka <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code> dan catat angka <code>chat.id</code>.</li>
+          <li>Di repo GitHub: <b>Settings → Secrets and variables → Actions</b>, tambah <code>TELEGRAM_BOT_TOKEN</code> dan <code>TELEGRAM_CHAT_ID</code>.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" id="tabs">
+    <button data-view="pantau" class="on"><span>◉</span>Pantau</button>
+    <button data-view="setup"><span>✎</span>Setup</button>
+    <button data-view="jurnal"><span>☰</span>Jurnal</button>
+    <button data-view="atur"><span>⚙</span>Atur</button>
+  </nav>
+
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>

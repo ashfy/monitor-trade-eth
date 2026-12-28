@@ -1,0 +1,12 @@
+{
+  "name": "monitor-trade-eth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Monitor setup trade ETH/USDT futures: chart, trigger otomatis, jurnal, notifikasi Telegram",
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs",
+    "monitor": "node scripts/monitor.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

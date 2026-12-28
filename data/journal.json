@@ -1,0 +1,8 @@
+[
+  { "id": "2026-11-09-A", "date": "2026-11-09", "side": "short", "setup": "Breakdown", "entry": 2110, "sl": 2135, "tp": 2060, "exit": 2135, "result": "sl", "pnlIdr": -55000, "source": "manual", "note": "Estimasi dari data Crypto.com; sempat +1R lalu berbalik saat bursa AS buka" },
+  { "id": "2026-11-10-B", "date": "2026-11-10", "side": "short", "setup": "Breakdown", "entry": 2108, "sl": 2139, "tp": 2060, "exit": 2060, "result": "tp", "pnlIdr": 67500, "source": "manual", "note": "Estimasi; TP kena 20.30 WIB" },
+  { "id": "2026-11-11-A", "date": "2026-11-11", "side": "short", "setup": "Rejection atap", "entry": 2074, "sl": 2102, "tp": 2040, "exit": 2040, "result": "tp", "pnlIdr": 59000, "source": "manual", "note": "Estimasi; entry antara 2.071 dan 2.077, SL nyaris tersentuh ($0,13)" },
+  { "id": "2026-11-12-B", "date": "2026-11-12", "side": "long", "setup": "Rejection lantai", "entry": 2045, "sl": 2025, "tp": 2080, "exit": 2025, "result": "sl", "pnlIdr": -55000, "source": "manual", "note": "Estimasi; melawan tren 4H" },
+  { "id": "2026-11-13-B", "date": "2026-11-13", "side": "short", "setup": "Breakdown", "entry": 1980, "sl": 2007, "tp": 1935, "exit": 1935, "result": "tp", "pnlIdr": 77500, "source": "manual", "note": "Estimasi" },
+  { "id": "2026-11-14-B", "date": "2026-11-14", "side": "short", "setup": "Breakdown", "entry": 1890, "sl": 1920, "tp": 1840, "exit": 1840, "result": "tp", "pnlIdr": 80000, "source": "manual", "note": "Estimasi; SL nyaris tersentuh ($2)" }
+]
