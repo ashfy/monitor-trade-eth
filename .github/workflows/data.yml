@@ -1,0 +1,34 @@
+name: Unduh data
+on:
+  push:
+    branches: [backtest-data]
+    paths: ['.github/workflows/data.yml']
+permissions:
+  contents: write
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import urllib.request, zipfile, io, csv, gzip, datetime as d
+          B='https://data.binance.vision/data/futures/um/'
+          rows={}; miss=[]
+          def get(u):
+              try: z=zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(u,timeout=60).read()))
+              except Exception as e: miss.append(u.split('/')[-1]+' '+str(e)); return
+              for r in csv.reader(io.TextIOWrapper(z.open(z.namelist()[0]))):
+                  if r[0].isdigit(): rows[int(r[0])]=r[1:5]
+          y,m=2023,12
+          while (y,m)<=(2026,11):
+              get(f'{B}monthly/klines/ETHUSDT/15m/ETHUSDT-15m-{y}-{m:02d}.zip'); m+=1
+              if m>12: y,m=y+1,1
+          for i in range(1,28): get(f'{B}daily/klines/ETHUSDT/15m/ETHUSDT-15m-2026-12-{i:02d}.zip')
+          with gzip.open('bt/eth15m.csv.gz','wt') as f:
+              for t in sorted(rows): f.write(','.join([str(t)]+rows[t])+'\n')
+          open('bt/log.txt','w').write(f'{len(rows)} candle\n'+'\n'.join(miss))
+          PY
+          git config user.name data-bot; git config user.email bot@users.noreply.github.com
+          git add bt; git commit -m "data ETHUSDT 15m"; git push
