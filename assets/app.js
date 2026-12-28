@@ -287,6 +287,7 @@ function renderPrice() {
   el.className = "price mono " + (last.c > prev ? "up" : last.c < prev ? "down" : "");
   el.dataset.v = last.c;
   $("#sourceLabel").textContent = SOURCES[sourceIdx].name;
+  $("#mktLabel").textContent = SOURCES[sourceIdx].name.replace("Binance ", "");
   document.title = `${E.fmtNum(last.c)} · ETH`;
 }
 

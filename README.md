@@ -54,7 +54,7 @@ tests/                  Tes mesin aturan (npm test)
 ## Batasan yang perlu diketahui
 
 - **Jadwal GitHub Actions tidak tepat waktu.** Cron 5 menit sering telat 5–15 menit, kadang lebih saat GitHub sibuk. Web app yang sedang dibuka di HP menghitung ulang tiap 15 detik, jadi untuk momen penting lebih cepat lihat di app.
-- **Binance Futures menolak server di AS**, termasuk server GitHub Actions. Monitor server otomatis memakai harga **spot** Binance (`data-api.binance.vision`), yang biasanya selisih beberapa dolar dari perp. Web app di HP-mu tetap memakai data Futures. Sumber data selalu ditulis di pesan Telegram dan di app.
+- **Binance Futures menolak server di AS**, termasuk server GitHub Actions. Monitor server otomatis memakai harga **spot** Binance (`data-api.binance.vision`), yang biasanya selisih beberapa dolar dari perp. Web app mencoba Futures dulu, lalu pindah ke Spot kalau Futures tidak bisa diakses dari jaringanmu. Sumber data selalu ditulis di pesan Telegram dan di app.
 - **Repo publik berarti jurnal juga publik.** Token dan secret Telegram tidak ikut terlihat.
 - **GitHub mematikan jadwal workflow** kalau repo tidak ada aktivitas selama 60 hari. Menyimpan setup dari web app sudah dihitung sebagai aktivitas.
 - Hasil di app adalah simulasi dari candle 15M. Pucuk harga di Binance bisa berbeda, terutama kalau SL atau TP hanya tersentuh tipis. Selalu cocokkan dengan Order History.
