@@ -57,7 +57,18 @@ async function telegram(text) {
   return res.ok;
 }
 
+// Pesan tes saat workflow dijalankan manual (Run workflow)
+async function telegramTest() {
+  if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT_ID) {
+    console.log("Telegram belum diatur: TELEGRAM_BOT_TOKEN atau TELEGRAM_CHAT_ID masih kosong.");
+    return;
+  }
+  if (await telegram("Tes berhasil. Notifikasi Monitor Trade ETH sudah aktif.")) console.log("Pesan tes Telegram terkirim.");
+  else throw new Error("Pesan tes Telegram gagal. Cek token bot dan chat ID.");
+}
+
 async function main() {
+  if (process.env.TELEGRAM_TEST === "true") await telegramTest();
   const config = { ...DEFAULT_CONFIG, ...(await readJson("config.json", {})) };
   const setup = await readJson("setup.json", null);
   const state = await readJson("state.json", {});
