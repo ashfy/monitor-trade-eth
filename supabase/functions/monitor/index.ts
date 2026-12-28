@@ -3,8 +3,8 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import {
   evaluateDay, describeEvent, fmtWIB, fmtIdr, fmtUsd, CANDLE_MS, DEFAULT_CONFIG,
-} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@50592edc364a1e47761f05de64374d2783ed58ff/assets/engine.js";
-import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@50592edc364a1e47761f05de64374d2783ed58ff/assets/forward.js";
+} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@965e2bc09cdbfa9a95e5e82d2962325ad249fc52/assets/engine.js";
+import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@965e2bc09cdbfa9a95e5e82d2962325ad249fc52/assets/forward.js";
 
 const REPO = "ashfy/monitor-trade-eth";
 const env = (k: string) => Deno.env.get(k) || "";
@@ -90,16 +90,16 @@ async function fetchHistory(symbol: string, start: number) {
   }
   return { source: SOURCES[0][0], candles: [...all.values()].sort((a, b) => a.t - b.t) };
 }
-async function runForward() {
-  const { data: fwd, sha } = await ghRead("forward.json");
+async function runForward(file: string, version: string) {
+  const { data: fwd, sha } = await ghRead(file);
   if (!fwd.active) return "nonaktif";
   const now = Date.now();
   const { source, candles } = await fetchHistory(fwd.config.symbol, historyStart(fwd, now));
-  const out = stepForward(fwd, candles, now, source);
+  const out = stepForward(fwd, candles, now, source, version);
   // Simpan dulu baru kirim pesan. Pesan yang gagal dicoba lagi menit berikutnya.
   if (JSON.stringify(out.fwd) !== JSON.stringify(fwd)) {
     if (!out.fwd.active) for (const m of out.messages) await notifyOnce(m.key, m.text);
-    await ghWrite("forward.json", out.fwd, sha, `simulasi: ${out.status}`);
+    await ghWrite(file, out.fwd, sha, `simulasi ${version}: ${out.status}`);
   }
   for (const m of out.messages) await notifyOnce(m.key, m.text);
   return `${out.status} (${source})`;
@@ -180,9 +180,22 @@ Deno.serve(async (req: Request) => {
       await ghWrite("state.json", { ...old, source, checkedAt: new Date().toISOString() }, sha, "monitor: tes dari Supabase");
       await telegram(`Tes lengkap berhasil dari Supabase. Harga ETH ${fmtUsd(candles.at(-1).c)} (${source}), simpan ke GitHub OK.`);
     }
-    const res = await Promise.allSettled([run(), runForward()]);
-    ok = res.every((x) => x.status === "fulfilled");
-    status = res.map((x, i) => `${i ? "simulasi" : "manual"}: ${x.status === "fulfilled" ? x.value : x.reason.message}`).join(" | ");
+    // Berurutan supaya penyimpanan ke GitHub tidak bertabrakan; galat satu bagian tidak menghentikan yang lain.
+    const parts: [string, () => Promise<string>][] = [
+      ["manual", run],
+      ["versi A", () => runForward("forward.json", "A")],
+      ["versi B", () => runForward("forward-b.json", "B")],
+    ];
+    const res: string[] = [];
+    for (const [name, fn] of parts) {
+      try {
+        res.push(`${name}: ${await fn()}`);
+      } catch (e) {
+        ok = false;
+        res.push(`${name}: ${(e as Error).message}`);
+      }
+    }
+    status = res.join(" | ");
     if (!ok) console.error(status);
   } catch (e) {
     ok = false;
