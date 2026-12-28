@@ -1,0 +1,17 @@
+selesai
+ETHUSDT-1d-2019-09.zip HTTP Error 404: Not Found
+ETHUSDT-1d-2019-12.zip HTTP Error 404: Not Found
+ETHUSDT-1d-2019-11.zip HTTP Error 404: Not Found
+ETHUSDT-1d-2019-10.zip HTTP Error 404: Not Found
+ETHUSDT-fundingRate-2019-12.zip HTTP Error 404: Not Found
+ETHUSDT-fundingRate-2019-10.zip HTTP Error 404: Not Found
+ETHUSDT-fundingRate-2019-09.zip HTTP Error 404: Not Found
+ETHUSDT-fundingRate-2019-11.zip HTTP Error 404: Not Found
+BTCUSDT-1d-2019-11.zip HTTP Error 404: Not Found
+BTCUSDT-1d-2019-10.zip HTTP Error 404: Not Found
+BTCUSDT-1d-2019-09.zip HTTP Error 404: Not Found
+BTCUSDT-1d-2019-12.zip HTTP Error 404: Not Found
+BTCUSDT-fundingRate-2019-10.zip HTTP Error 404: Not Found
+BTCUSDT-fundingRate-2019-12.zip HTTP Error 404: Not Found
+BTCUSDT-fundingRate-2019-11.zip HTTP Error 404: Not Found
+BTCUSDT-fundingRate-2019-09.zip HTTP Error 404: Not Found
