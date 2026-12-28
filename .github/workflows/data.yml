@@ -13,23 +13,22 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           python3 - <<'PY'
-          import os; os.makedirs('bt',exist_ok=True)
-          import urllib.request, zipfile, io, csv, gzip, datetime as d
+          import urllib.request, zipfile, io, csv
+          from concurrent.futures import ThreadPoolExecutor
           B='https://data.binance.vision/data/futures/um/'
-          rows={}; miss=[]
+          miss=[]
           def get(u):
               try: z=zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(u,timeout=60).read()))
-              except Exception as e: miss.append(u.split('/')[-1]+' '+str(e)); return
-              for r in csv.reader(io.TextIOWrapper(z.open(z.namelist()[0]))):
-                  if r[0].isdigit(): rows[int(r[0])]=r[1:5]
-          y,m=2023,12
-          while (y,m)<=(2026,11):
-              get(f'{B}monthly/klines/ETHUSDT/15m/ETHUSDT-15m-{y}-{m:02d}.zip'); m+=1
-              if m>12: y,m=y+1,1
-          for i in range(1,28): get(f'{B}daily/klines/ETHUSDT/15m/ETHUSDT-15m-2026-12-{i:02d}.zip')
-          with gzip.open('bt/eth15m.csv.gz','wt') as f:
-              for t in sorted(rows): f.write(','.join([str(t)]+rows[t])+'\n')
-          open('bt/log.txt','w').write(f'{len(rows)} candle\n'+'\n'.join(miss))
+              except Exception as e: miss.append(u.split('/')[-1]+' '+str(e)); return []
+              return [r for r in csv.reader(io.TextIOWrapper(z.open(z.namelist()[0]))) if r[0].isdigit()]
+          months=[f'{y}-{m:02d}' for y in range(2019,2027) for m in range(1,13) if '2019-09'<=f'{y}-{m:02d}'<='2026-11']
+          for s in ['ETHUSDT','BTCUSDT']:
+              ku=[f'{B}monthly/klines/{s}/1d/{s}-1d-{m}.zip' for m in months]+[f'{B}daily/klines/{s}/1d/{s}-1d-2026-12-{i:02d}.zip' for i in range(1,28)]
+              fu=[f'{B}monthly/fundingRate/{s}/{s}-fundingRate-{m}.zip' for m in months]
+              with ThreadPoolExecutor(8) as p: k=sum(p.map(get,ku),[]); f=sum(p.map(get,fu),[])
+              open(f'bt/{s}-1d.csv','w').write('\n'.join(','.join(r[:5]) for r in sorted(k,key=lambda r:int(r[0]))))
+              open(f'bt/{s}-fund.csv','w').write('\n'.join(r[0]+','+r[-1] for r in sorted(f,key=lambda r:int(r[0]))))
+          open('bt/log1d.txt','w').write('selesai\n'+'\n'.join(miss))
           PY
           git config user.name data-bot; git config user.email bot@users.noreply.github.com
-          git add bt; git commit -m "data ETHUSDT 15m"; git push
+          git add bt; git commit -m "data harian dan funding"; git push
