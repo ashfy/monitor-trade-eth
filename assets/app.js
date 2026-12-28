@@ -91,6 +91,7 @@ const app = {
   journal: [],
   forward: null,
   forwardB: null,
+  forwardC: null,
   simView: "a", // versi simulasi yang ditampilkan
   journalView: "a",
   server: {},
@@ -106,7 +107,7 @@ const activeSetup = () => {
   if (app.setup?.setups?.length && app.setup.date >= todayWIB()) return app.setup;
   return simNow()?.setup || app.setup;
 };
-const simNow = () => (app.simView === "b" ? app.forwardB : app.forward);
+const simNow = () => ({ a: app.forward, b: app.forwardB, c: app.forwardC })[app.simView];
 const journalNow = () => (app.journalView === "manual" ? app.journal : simNow()?.journal || []);
 
 // ---------- Chart ----------
@@ -225,7 +226,7 @@ function renderPantau() {
   // Kartu status
   let html = `<div class="status-big">${STATUS_TEXT[status]}</div>`;
   if (!doc || !(doc.setups || []).length) {
-    html += `<p class="muted small">${doc?.auto ? (doc.sideways ? "Pasar menyamping, versi B libur hari ini." : "Simulasi hari ini tanpa setup karena tren tidak jelas.") : "Isi setup di tab Setup, atau tunggu setup simulasi pukul 07.00 WIB."}</p>`;
+    html += `<p class="muted small">${doc?.auto ? (doc.reason ? "Versi C memilih libur hari ini." : doc.sideways ? "Pasar menyamping, versi B libur hari ini." : "Simulasi hari ini tanpa setup karena tren tidak jelas.") : "Isi setup di tab Setup, atau tunggu setup simulasi pukul 07.00 WIB."}</p>`;
   } else if (r?.trade) {
     const t = r.trade;
     let live = t.pnlIdr;
@@ -323,15 +324,16 @@ async function refreshMarket(fit = false) {
 }
 
 async function loadRepoData() {
-  const files = ["config", "setup", "journal", "state", "forward", "forward-b"];
+  const files = ["config", "setup", "journal", "state", "forward", "forward-b", "forward-c"];
   const res = await Promise.allSettled(files.map((f) => ghGet(`data/${f}.json`)));
-  const [cfg, setup, journal, state, forward, forwardB] = res.map((r) => (r.status === "fulfilled" ? r.value.data : null));
+  const [cfg, setup, journal, state, forward, forwardB, forwardC] = res.map((r) => (r.status === "fulfilled" ? r.value.data : null));
   if (cfg) app.config = { ...E.DEFAULT_CONFIG, ...cfg };
   if (setup) app.setup = setup;
   if (journal) app.journal = journal;
   if (state) app.server = state;
   if (forward) app.forward = forward;
   if (forwardB) app.forwardB = forwardB;
+  if (forwardC) app.forwardC = forwardC;
   const failed = res.filter((r) => r.status === "rejected");
   if (failed.length) console.warn("Gagal memuat:", failed.map((f) => f.reason.message));
 }
@@ -459,9 +461,9 @@ function renderCompare() {
     const s = E.journalStats(f?.journal || [], f?.config || app.config);
     return [s.count, s.count ? Math.round(s.winRate * 100) + "%" : "–", E.fmtIdr(s.totalIdr) || "0", Math.round(s.balanceIdr / 1000) + "rb"];
   };
-  const a = col(app.forward), b = col(app.forwardB);
-  $("#compare").innerHTML = `<table class="cmp"><tr><th></th><th>Versi A</th><th>Versi B</th></tr>${["Trade", "Win rate", "P/L", "Saldo"]
-    .map((n, i) => `<tr><td>${n}</td><td>${a[i]}</td><td>${b[i]}</td></tr>`).join("")}</table>`;
+  const a = col(app.forward), b = col(app.forwardB), c = col(app.forwardC);
+  $("#compare").innerHTML = `<table class="cmp"><tr><th></th><th>Versi A</th><th>Versi B</th><th>Versi C</th></tr>${["Trade", "Win rate", "P/L", "Saldo"]
+    .map((n, i) => `<tr><td>${n}</td><td>${a[i]}</td><td>${b[i]}</td><td>${c[i]}</td></tr>`).join("")}</table>`;
 }
 
 function renderJournal() {
@@ -470,7 +472,7 @@ function renderJournal() {
   const sim = app.journalView !== "manual", f = simNow();
   document.querySelectorAll("#jrSeg button").forEach((b) => b.classList.toggle("on", b.dataset.jr === app.journalView));
   $("#btnAddTrade").classList.toggle("hidden", sim);
-  $("#jrInfo").textContent = sim ? (app.simView === "b" ? "Versi B: sama dengan A, tetapi libur saat pasar menyamping (ADX 25 ke bawah). " : "Versi A: metode awal. ") + (f?.start ? `Berjalan sejak ${f.start}, ${f.days} hari, modal simulasi. ${f.active ? "Berjalan otomatis." : "Selesai."}` : "Mulai saat setup pertama terbit pukul 07.00 WIB.") : "Trade yang dicatat dari setup manual.";
+  $("#jrInfo").textContent = sim ? { a: "Versi A: metode awal. ", b: "Versi B: sama dengan A, tetapi libur saat pasar menyamping (ADX 25 ke bawah). ", c: "Versi C: setup disusun Claude dari membaca chart. " }[app.simView] + (f?.start ? `Berjalan sejak ${f.start}, ${f.days} hari, modal simulasi. ${f.active ? "Berjalan otomatis." : "Selesai."}` : "Mulai saat setup pertama terbit pagi hari.") : "Trade yang dicatat dari setup manual.";
   $("#stats").innerHTML = `
     <div class="stat"><span>Saldo</span><b>${Math.round(st.balanceIdr / 1000).toLocaleString("id-ID")}rb</b></div>
     <div class="stat"><span>Total P/L</span><b class="${st.totalIdr >= 0 ? "pos" : "neg"}">${E.fmtIdr(st.totalIdr)}</b></div>

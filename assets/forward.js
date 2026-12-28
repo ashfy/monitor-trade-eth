@@ -2,6 +2,7 @@
 // Aturan dan pengaturan dikunci di data/forward.json sejak hari pertama.
 import { evaluateDay, describeEvent, fmtWIB, fmtIdr, fmtUsd, fmtNum, journalStats, CANDLE_MS, WIB_OFFSET_MS } from "./engine.js";
 import { buildSetups } from "./autosetup.js";
+import { checkSetupC } from "./versic.js";
 
 const D = 864e5, HOUR = 36e5;
 export const SETUP_HOUR = 7; // 07.00 WIB = tutup candle 4H
@@ -16,6 +17,11 @@ export const historyStart = (fwd, now) => {
 };
 
 function dailyText(fwd, s, day, tag) {
+  if (fwd.rules.manual) {
+    const h = `${tag} ETH ${s.date} (hari ${day} dari ${fwd.days})\nPembacaan chart: tren ${s.trend}\n${s.reason}`;
+    if (!s.setups.length) return `${h}\n\nHari ini libur.`;
+    return `${h}\n\n${s.setups.map((x) => `${x.id}. ${x.name}: ${x.zone ? `zona ${fmtNum(x.zone[0])}–${fmtNum(x.zone[1])}, ` : ""}trigger ${fmtNum(x.trigger)}, SL ${fmtNum(x.sl)}, TP ${fmtNum(x.tp)}`).join("\n")}\n\nTidak perlu pasang order.`;
+  }
   if (fwd.rules.minAdx) {
     // Versi B: ringkas, karena levelnya biasanya sama dengan versi A.
     const h = `${tag} ETH ${s.date} (hari ${day} dari ${fwd.days})\nTren 4H: ${s.trend} · ADX ${fmtNum(s.adx, 1)} (batas ${fwd.rules.minAdx})`;
@@ -40,7 +46,7 @@ function statsText(fwd) {
  * Satu putaran. candles = 15M urut naik (boleh memuat candle berjalan).
  * Kembalikan { fwd, messages: [{key, text}], status }. fwd baru; yang lama tidak diubah.
  */
-export function stepForward(old, candles, now, source = "", version = "A") {
+export function stepForward(old, candles, now, source = "", version = "A", external = null) {
   const tag = `[SIMULASI versi ${version}]`, prefix = version === "A" ? "sim" : `sim${version}`;
   const fwd = structuredClone(old), messages = [];
   const say = (key, text) => messages.push({ key: `${prefix}|${key}`, text });
@@ -93,8 +99,22 @@ export function stepForward(old, candles, now, source = "", version = "A") {
   // 3) Setup baru, sekali sehari. Dilewati bila posisi lama masih terbuka saat jam setup.
   const busy = open || (last && Date.parse(last.closedAt) > openAt);
   // Hari pertama harus mulai tepat pagi, supaya semua versi mendapat hari yang utuh.
-  const lateFirst = !fwd.start && now > openAt + 15 * 60000;
-  if (!lateFirst && !over && !broke && !busy && now >= openAt && now < cutoff && fwd.setup?.date !== today) {
+  const manual = fwd.rules.manual, lateFirst = !manual && !fwd.start && now > openAt + 15 * 60000;
+  if (manual && !over && !broke && !busy && now >= openAt && now < cutoff && fwd.setup?.date !== today) {
+    const bad = external?.date === today ? checkSetupC(external, today, fwd.config.minRR) : "belum ada";
+    if (!bad) {
+      fwd.start ||= today;
+      fwd.setup = {
+        date: today, auto: true, trend: external.trend, reason: external.reason, setups: external.setups, cutoffHourWIB: fwd.config.cutoffHourWIB,
+        activeFrom: new Date(Math.ceil(now / CANDLE_MS - 1) * CANDLE_MS).toISOString(), updatedAt: new Date(now).toISOString(),
+        price: closed[closed.length - 1]?.c, note: external.reason,
+      };
+      r = evaluate();
+      record(r);
+    } else if (external?.date === today) say(`${today}|tolak:${bad}`, `${tag} Setup hari ini ditolak: ${bad}.`);
+    else if (fwd.start && now >= openAt + 3 * HOUR) say(`${today}|absen`, `${tag} Setup hari ini belum terbit. Dihitung libur kecuali menyusul sebelum ${fwd.config.cutoffHourWIB}.00.`);
+  }
+  if (!manual && !lateFirst && !over && !broke && !busy && now >= openAt && now < cutoff && fwd.setup?.date !== today) {
     const past = closed.filter((c) => c.t + CANDLE_MS <= openAt);
     if (past.length < 2000 || openAt - (past[past.length - 1].t + CANDLE_MS) > HOUR) throw new Error("Data candle untuk setup belum lengkap");
     const b = buildSetups(past.filter((c) => c.t >= openAt - 25 * D), openAt, fwd.rules);

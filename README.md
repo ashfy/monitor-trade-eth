@@ -77,4 +77,4 @@ Tes memakai candle nyata 15 Nov 2026 dan beberapa kasus buatan (long breakout, r
 
 Tiap hari pukul 07.00 WIB monitor menyusun setup sendiri (`assets/autosetup.js`), memantaunya, dan mencatat hasilnya di `data/forward.json` selama 30 hari. Tanpa uang sungguhan. Aturan dan pengaturannya dikunci sejak hari pertama, jadi perubahan di tab Atur tidak mempengaruhi simulasi.
 
-Ada dua versi: **A** (`data/forward.json`, metode awal) dan **B** (`data/forward-b.json`, ditambah filter ADX 4H di atas 25; di bawah itu libur).
+Ada tiga versi: **A** (`data/forward.json`, metode awal) dan **B** (`data/forward-b.json`, ditambah filter ADX 4H di atas 25; di bawah itu libur). **C** (`data/forward-c.json`): Claude membaca `data/market.json` tiap pagi lewat tugas terjadwal dan menulis `data/setup-c.json` sesuai `VERSI-C.md`; server mengunci setup pertama yang sah.
