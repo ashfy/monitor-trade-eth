@@ -1,0 +1,159 @@
+// Monitor trade di Supabase Edge Function, dipanggil pg_cron tiap menit.
+// Setup, aturan, dan jurnal tetap di repo GitHub. Catatan notifikasi terkirim ada di tabel database.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import {
+  evaluateDay, describeEvent, fmtWIB, fmtIdr, fmtUsd, CANDLE_MS, DEFAULT_CONFIG,
+} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@11b84ebd6f0678903adbead14c38ac0b0322fd40/assets/engine.js";
+
+const REPO = "ashfy/monitor-trade-eth";
+const env = (k: string) => Deno.env.get(k) || "";
+const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
+
+const gh = (path: string, init: any = {}) =>
+  fetch(`https://api.github.com/repos/${REPO}/contents/data/${path}`, {
+    ...init,
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      accept: "application/vnd.github+json",
+      "user-agent": "monitor-trade",
+      ...(env("GH_TOKEN") ? { authorization: `Bearer ${env("GH_TOKEN")}` } : {}),
+    },
+  });
+const decode = (b64: string) =>
+  new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
+const encode = (s: string) =>
+  btoa(Array.from(new TextEncoder().encode(s), (b) => String.fromCharCode(b)).join(""));
+
+async function ghRead(path: string) {
+  const r = await gh(`${path}?ref=main`);
+  if (!r.ok) throw new Error(`GitHub baca ${path}: HTTP ${r.status}`);
+  const j = await r.json();
+  return { data: JSON.parse(decode(j.content)), sha: j.sha };
+}
+async function ghWrite(path: string, data: unknown, sha: string, message: string) {
+  const content = encode(JSON.stringify(data, null, 2) + "\n");
+  const r = await gh(path, { method: "PUT", body: JSON.stringify({ message, content, sha, branch: "main" }) });
+  if (!r.ok) throw new Error(`GitHub simpan ${path}: HTTP ${r.status}`);
+}
+
+const SOURCES: [string, string][] = [
+  ["binance-futures", "https://fapi.binance.com/fapi/v1/klines"],
+  ["binance-spot", "https://data-api.binance.vision/api/v3/klines"],
+];
+async function fetchCandles(symbol: string, start: number) {
+  const errors: string[] = [];
+  for (const [name, base] of SOURCES) {
+    try {
+      const r = await fetch(`${base}?symbol=${symbol}&interval=15m&startTime=${start}&limit=1000`, {
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const candles = (await r.json()).map((k: any) => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
+      return { source: name, candles };
+    } catch (e) {
+      errors.push(`${name}: ${(e as Error).message}`);
+    }
+  }
+  throw new Error("Data harga gagal: " + errors.join(" | "));
+}
+
+async function telegram(text: string) {
+  const r = await fetch(`https://api.telegram.org/bot${env("TELEGRAM_BOT_TOKEN")}/sendMessage`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: env("TELEGRAM_CHAT_ID"), text }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) throw new Error(`Telegram: HTTP ${r.status}`);
+}
+
+// Kirim sekali saja per kunci. Dicatat setelah berhasil, jadi yang gagal dicoba lagi menit berikutnya.
+async function notifyOnce(key: string, text: string) {
+  const { data, error } = await db.from("sent_events").select("key").eq("key", key).maybeSingle();
+  if (error) throw new Error("Database: " + error.message);
+  if (data) return;
+  await telegram(text);
+  const ins = await db.from("sent_events").insert({ key });
+  if (ins.error) throw new Error("Database: " + ins.error.message);
+}
+
+async function run() {
+  const { data: cfg } = await ghRead("config.json");
+  const config = { ...DEFAULT_CONFIG, ...cfg };
+  const { data: setup } = await ghRead("setup.json");
+  if (!setup?.date || !(setup.setups || []).length) return "belum ada setup";
+
+  const now = Date.now();
+  const dayStart = Date.parse(`${setup.date}T00:00:00+07:00`);
+  const { source, candles } = await fetchCandles(config.symbol, dayStart - 2 * 3600 * 1000);
+  const closed = candles.filter((c: any) => c.t + CANDLE_MS <= now);
+  const result: any = evaluateDay(setup, closed, config, now);
+  const setupKey = `${setup.date}|${setup.updatedAt || ""}`;
+
+  for (const e of result.events) {
+    await notifyOnce(
+      `${setupKey}|${e.type}:${e.setupId}:${e.t}`,
+      `ETH ${setup.date} · ${fmtWIB(e.t)} WIB\n${describeEvent(e, setup)}\n(data: ${source})`,
+    );
+  }
+  if (result.status === "tidak_ada_trade") {
+    await notifyOnce(
+      `${setupKey}|no-trade`,
+      `ETH ${setup.date}: lewat batas ${setup.cutoffHourWIB ?? config.cutoffHourWIB}.00 WIB tanpa trade.`,
+    );
+  }
+
+  const t = result.trade;
+  if (t?.result) {
+    const id = `${setup.date}-${t.setupId}`;
+    const { data: journal, sha } = await ghRead("journal.json");
+    if (!journal.some((j: any) => j.id === id)) {
+      const kind = t.kind === "rejection" ? "rejection" : t.side === "short" ? "breakdown" : "breakout";
+      journal.push({
+        id, date: setup.date, side: t.side, setup: `${t.setupName} (${kind})`,
+        entry: t.entry, sl: t.sl, tp: t.tp, exit: t.exit, qty: +t.qty.toFixed(4),
+        result: t.result, pnlIdr: Math.round(t.pnlIdr),
+        openedAt: new Date(t.filledAt).toISOString(), closedAt: new Date(t.closedAt).toISOString(),
+        source: `otomatis (${source})`,
+        note: t.ambiguous ? "TP dan SL di candle yang sama, dihitung SL" : "",
+      });
+      await ghWrite("journal.json", journal, sha, `jurnal: ${id} ${t.result}`);
+    }
+    await notifyOnce(
+      `${setupKey}|jurnal:${id}`,
+      `Jurnal diperbarui: ${id} ${t.result.toUpperCase()} ${fmtIdr(t.pnlIdr)} (entry ${fmtUsd(t.entry)}, exit ${fmtUsd(t.exit)})`,
+    );
+  }
+
+  // Status untuk web app, ditulis hanya kalau berubah supaya riwayat repo tidak penuh.
+  const { data: old, sha } = await ghRead("state.json");
+  const state = {
+    setupKey, date: setup.date, status: result.status, source,
+    setups: result.setups, pending: result.pending, trade: result.trade,
+    events: result.events.map((e: any) => ({ ...e, text: describeEvent(e, setup) })),
+  };
+  const { checkedAt: _c, ...prev } = old;
+  if (JSON.stringify(prev) !== JSON.stringify(state)) {
+    await ghWrite("state.json", { ...state, checkedAt: new Date(now).toISOString() }, sha, `monitor: ${result.status}`);
+  }
+  return `${result.status} (${source})`;
+}
+
+Deno.serve(async (req: Request) => {
+  const { data: s } = await db.from("app_secrets").select("value").eq("name", "cron").maybeSingle();
+  if (!s || req.headers.get("x-cron-secret") !== s.value) return new Response("Ditolak", { status: 401 });
+  let ok = true;
+  let status: string;
+  try {
+    if (new URL(req.url).searchParams.get("test") === "1") {
+      await telegram("Tes berhasil. Monitor Trade ETH sekarang jalan dari Supabase.");
+    }
+    status = await run();
+  } catch (e) {
+    ok = false;
+    status = (e as Error).message;
+    console.error(status);
+  }
+  await db.from("heartbeat").upsert({ id: 1, ran_at: new Date().toISOString(), ok, status });
+  return Response.json({ ok, status }, { status: ok ? 200 : 500 });
+});
