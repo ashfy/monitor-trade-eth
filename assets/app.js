@@ -275,7 +275,7 @@ function renderPantau() {
   // Kejadian
   const evs = r?.events || [];
   $("#timeline").innerHTML = evs.length
-    ? evs.map((e) => `<li class="${e.type}"><time>${E.fmtWIB(e.t)}</time>${esc(E.describeEvent(e, doc))}</li>`).join("")
+    ? evs.map((e) => `<li class="${e.type}"><time>${E.fmtWIB(e.t)}</time>${esc(doc.auto ? E.describeEvent(e, doc).replace("Pasang limit", "Limit simulasi") : E.describeEvent(e, doc))}</li>`).join("")
     : `<li>Belum ada kejadian.</li>`;
   const sv = app.server;
   $("#serverInfo").textContent = sv?.checkedAt
