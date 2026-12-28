@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           python3 - <<'PY'
+          import os; os.makedirs('bt',exist_ok=True)
           import urllib.request, zipfile, io, csv, gzip, datetime as d
           B='https://data.binance.vision/data/futures/um/'
           rows={}; miss=[]
