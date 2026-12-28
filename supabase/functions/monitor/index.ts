@@ -3,8 +3,9 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import {
   evaluateDay, describeEvent, fmtWIB, fmtIdr, fmtUsd, CANDLE_MS, DEFAULT_CONFIG,
-} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@965e2bc09cdbfa9a95e5e82d2962325ad249fc52/assets/engine.js";
-import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@965e2bc09cdbfa9a95e5e82d2962325ad249fc52/assets/forward.js";
+} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@b36c10ec10bace7d2bf87a5d83a886db5efeba10/assets/engine.js";
+import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@b36c10ec10bace7d2bf87a5d83a886db5efeba10/assets/forward.js";
+import { buildMarket } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@b36c10ec10bace7d2bf87a5d83a886db5efeba10/assets/versic.js";
 
 const REPO = "ashfy/monitor-trade-eth";
 const env = (k: string) => Deno.env.get(k) || "";
@@ -95,7 +96,19 @@ async function runForward(file: string, version: string) {
   if (!fwd.active) return "nonaktif";
   const now = Date.now();
   const { source, candles } = await fetchHistory(fwd.config.symbol, historyStart(fwd, now));
-  const out = stepForward(fwd, candles, now, source, version);
+  let external = null;
+  if (fwd.rules.manual) {
+    const today = new Date(now + 7 * 36e5).toISOString().slice(0, 10), openAt = Date.parse(`${today}T07:00:00+07:00`);
+    external = (await ghRead("setup-c.json")).data;
+    const m = await ghRead("market.json");
+    if (now >= openAt && m.data.date !== today) {
+      // Data chart untuk dibaca Claude pagi ini.
+      const h = await fetchHistory(fwd.config.symbol, openAt - 25 * 864e5);
+      const st = stepForward(fwd, h.candles, now, source, version, null).status;
+      await ghWrite("market.json", buildMarket(h.candles, openAt, today, !["terbuka", "order"].includes(st), h.source), m.sha, `data chart ${today}`);
+    }
+  }
+  const out = stepForward(fwd, candles, now, source, version, external);
   // Simpan dulu baru kirim pesan. Pesan yang gagal dicoba lagi menit berikutnya.
   if (JSON.stringify(out.fwd) !== JSON.stringify(fwd)) {
     if (!out.fwd.active) for (const m of out.messages) await notifyOnce(m.key, m.text);
@@ -185,6 +198,7 @@ Deno.serve(async (req: Request) => {
       ["manual", run],
       ["versi A", () => runForward("forward.json", "A")],
       ["versi B", () => runForward("forward-b.json", "B")],
+      ["versi C", () => runForward("forward-c.json", "C")],
     ];
     const res: string[] = [];
     for (const [name, fn] of parts) {
