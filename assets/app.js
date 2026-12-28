@@ -89,6 +89,8 @@ const app = {
   setup: null,
   previewSetup: null,
   journal: [],
+  forward: null,
+  journalView: "simulasi",
   server: {},
   c15: [],
   chartCandles: [],
@@ -96,7 +98,13 @@ const app = {
   result: null,
   lineFilter: "semua",
 };
-const activeSetup = () => app.previewSetup || app.setup;
+// Setup manual hari ini diutamakan; selain itu tampilkan setup simulasi otomatis.
+const activeSetup = () => {
+  if (app.previewSetup) return app.previewSetup;
+  if (app.setup?.setups?.length && app.setup.date >= todayWIB()) return app.setup;
+  return app.forward?.setup || app.setup;
+};
+const journalNow = () => (app.journalView === "simulasi" ? app.forward?.journal || [] : app.journal);
 
 // ---------- Chart ----------
 let chart, series, priceLines = [];
@@ -209,12 +217,12 @@ function renderPantau() {
   const status = r ? r.status : "kosong";
   const pill = $("#statusPill");
   pill.className = "pill " + status;
-  pill.textContent = (app.previewSetup ? "Pratinjau · " : "") + STATUS_TEXT[status];
+  pill.textContent = (app.previewSetup ? "Pratinjau · " : doc?.auto ? "Simulasi · " : "") + STATUS_TEXT[status];
 
   // Kartu status
   let html = `<div class="status-big">${STATUS_TEXT[status]}</div>`;
   if (!doc || !(doc.setups || []).length) {
-    html += `<p class="muted small">Isi setup di tab Setup.</p>`;
+    html += `<p class="muted small">${doc?.auto ? "Simulasi hari ini tanpa setup karena tren tidak jelas." : "Isi setup di tab Setup, atau tunggu setup simulasi pukul 07.00 WIB."}</p>`;
   } else if (r?.trade) {
     const t = r.trade;
     let live = t.pnlIdr;
@@ -233,7 +241,7 @@ function renderPantau() {
   } else if (r?.pending) {
     const s = doc.setups.find((x) => x.id === r.pending.setupId);
     const sz = E.sizing({ side: s.side, entry: r.pending.entry, sl: s.sl, tp: s.tp }, app.config);
-    html += `<p class="small">Pasang <b>limit ${s.side === "short" ? "sell" : "buy"}</b> sekarang di Binance. Batal otomatis kalau ${app.config.fillWindowCandles * 15} menit tidak terisi.</p>
+    html += `<p class="small">${doc.auto ? "Simulasi, tidak perlu pasang order:" : "Pasang"} <b>limit ${s.side === "short" ? "sell" : "buy"}</b>${doc.auto ? "." : " sekarang di Binance."} Batal otomatis kalau ${app.config.fillWindowCandles * 15} menit tidak terisi.</p>
       <div class="kv">
         <div><span>Limit</span><b>${E.fmtUsd(r.pending.entry)}</b></div>
         <div><span>SL / TP</span><b>${E.fmtNum(s.sl)} / ${E.fmtNum(s.tp)}</b></div>
@@ -270,6 +278,7 @@ function renderPantau() {
   $("#serverInfo").textContent = sv?.checkedAt
     ? `Monitor server terakhir mencatat perubahan ${E.fmtWIB(Date.parse(sv.checkedAt), true)} WIB (data ${sv.source}).`
     : "Monitor server belum mencatat apa pun untuk setup ini.";
+  if (doc?.auto) $("#serverInfo").textContent = "Dihitung ulang di browser ini. Catatan resmi simulasi ada di tab Jurnal.";
 
   // Pilihan garis
   const ids = (doc?.setups || []).map((s) => s.id);
@@ -311,13 +320,14 @@ async function refreshMarket(fit = false) {
 }
 
 async function loadRepoData() {
-  const files = ["config", "setup", "journal", "state"];
+  const files = ["config", "setup", "journal", "state", "forward"];
   const res = await Promise.allSettled(files.map((f) => ghGet(`data/${f}.json`)));
-  const [cfg, setup, journal, state] = res.map((r) => (r.status === "fulfilled" ? r.value.data : null));
+  const [cfg, setup, journal, state, forward] = res.map((r) => (r.status === "fulfilled" ? r.value.data : null));
   if (cfg) app.config = { ...E.DEFAULT_CONFIG, ...cfg };
   if (setup) app.setup = setup;
   if (journal) app.journal = journal;
   if (state) app.server = state;
+  if (forward) app.forward = forward;
   const failed = res.filter((r) => r.status === "rejected");
   if (failed.length) console.warn("Gagal memuat:", failed.map((f) => f.reason.message));
 }
@@ -433,20 +443,24 @@ function collectSetupDoc() {
 
 // ---------- Jurnal ----------
 function renderJournal() {
-  const st = E.journalStats(app.journal, app.config);
+  const st = E.journalStats(journalNow(), app.config);
+  const sim = app.journalView === "simulasi", f = app.forward;
+  document.querySelectorAll("#jrSeg button").forEach((b) => b.classList.toggle("on", b.dataset.jr === app.journalView));
+  $("#btnAddTrade").classList.toggle("hidden", sim);
+  $("#jrInfo").textContent = sim ? (f?.start ? `Forward test sejak ${f.start}, ${f.days} hari, modal simulasi. ${f.active ? "Berjalan otomatis." : "Selesai."}` : "Forward test mulai saat setup pertama terbit pukul 07.00 WIB.") : "Trade yang dicatat dari setup manual.";
   $("#stats").innerHTML = `
     <div class="stat"><span>Saldo</span><b>${Math.round(st.balanceIdr / 1000).toLocaleString("id-ID")}rb</b></div>
     <div class="stat"><span>Total P/L</span><b class="${st.totalIdr >= 0 ? "pos" : "neg"}">${E.fmtIdr(st.totalIdr)}</b></div>
     <div class="stat"><span>Win rate</span><b>${Math.round(st.winRate * 100)}%</b></div>
     <div class="stat"><span>Menang / kalah</span><b>${st.wins} / ${st.losses}</b></div>`;
-  const sorted = [...app.journal].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const sorted = [...journalNow()].sort((a, b) => (a.date < b.date ? 1 : -1));
   $("#journalList").innerHTML = sorted.length
     ? sorted
         .map(
           (j) => `<div class="trade">
       <div><b>${esc(j.date)}</b> · ${j.side === "short" ? "Short" : "Long"} · ${esc(j.setup || "")}
         <div class="meta">${j.entry ? `entry ${E.fmtNum(j.entry)}` : ""}${j.exit ? ` → ${E.fmtNum(j.exit)}` : ""} · ${j.result === "tp" ? "kena TP" : "kena SL"} · ${esc(j.source || "")}</div></div>
-      <div><div class="p ${j.pnlIdr >= 0 ? "pos" : "neg"}">${E.fmtIdr(j.pnlIdr)}</div><button data-edit="${esc(j.id)}">ubah</button></div>
+      <div><div class="p ${j.pnlIdr >= 0 ? "pos" : "neg"}">${E.fmtIdr(j.pnlIdr)}</div>${sim ? "" : `<button data-edit="${esc(j.id)}">ubah</button>`}</div>
       ${j.note ? `<div class="note">${esc(j.note)}</div>` : ""}</div>`
         )
         .join("")
@@ -455,7 +469,7 @@ function renderJournal() {
 }
 
 function renderEquity() {
-  const rows = [...app.journal].filter((j) => j.result).sort((a, b) => (a.date > b.date ? 1 : -1));
+  const rows = [...journalNow()].filter((j) => j.result).sort((a, b) => (a.date > b.date ? 1 : -1));
   if (!rows.length) return ($("#equity").innerHTML = "");
   let bal = app.config.startingBalanceIdr;
   const pts = [bal, ...rows.map((j) => (bal += j.pnlIdr || 0))];
@@ -567,6 +581,13 @@ function bind() {
     }
   });
 
+  $("#jrSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    app.journalView = b.dataset.jr;
+    $("#tradeForm").classList.add("hidden");
+    renderJournal();
+  });
   $("#btnAddTrade").addEventListener("click", () => openTradeForm(null));
   $("#btnCancelTrade").addEventListener("click", () => $("#tradeForm").classList.add("hidden"));
   $("#journalList").addEventListener("click", (e) => {
