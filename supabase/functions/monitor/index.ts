@@ -6,6 +6,7 @@ import {
 } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/engine.js";
 import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/forward.js";
 import { buildMarket } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/versic.js";
+import { stepE, kebutuhan } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@317721fbd5255640d2c42addc27eda3dea4d8cf2/assets/versie.js";
 
 const REPO = "ashfy/monitor-trade-eth";
 const env = (k: string) => Deno.env.get(k) || "";
@@ -121,6 +122,37 @@ async function runForward(file: string, version: string) {
   return `${out.status} (${source})`;
 }
 
+// Versi E: 4 koin, dicek 21.00 WIB. Di luar itu hanya memantau SL, cukup tiap 5 menit.
+async function fetchFunding(symbol: string, start: number) {
+  const r = await fetch(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${symbol}&startTime=${start}&limit=1000`, { signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`Funding ${symbol}: HTTP ${r.status}`);
+  return (await r.json()).map((f: any) => ({ t: f.fundingTime, rate: +f.fundingRate }));
+}
+async function runE() {
+  const now = Date.now();
+  if (new Date(now).getUTCMinutes() % 5 !== 1) return "jeda";
+  const { data: fwd, sha } = await ghRead("forward-e.json");
+  if (!fwd.active) return "nonaktif";
+  const data: any = {}, futures = SOURCES.slice(0, 1);
+  await Promise.all(fwd.config.symbols.map(async (s: string) => {
+    const k = kebutuhan(fwd, s, now);
+    if (!k) return;
+    const [h, funding, daily, h4] = await Promise.all([
+      fetchHistory(s, k.from), fetchFunding(s, k.funding),
+      k.daily ? fetchCandles(s, k.daily, futures, "1d") : null, k.h4 ? fetchCandles(s, k.h4, futures, "4h") : null,
+    ]);
+    data[s] = { candles: h.candles, funding, daily: daily?.candles, h4: h4?.candles };
+  }));
+  const out = stepE(fwd, data, now, SOURCES[0][0]);
+  // Simpan dulu baru kirim pesan. Pesan yang gagal dicoba lagi di putaran berikutnya.
+  if (JSON.stringify(out.fwd) !== JSON.stringify(fwd)) {
+    if (!out.fwd.active) for (const m of out.messages) await notifyOnce(m.key, m.text);
+    await ghWrite("forward-e.json", out.fwd, sha, `simulasi E: ${out.status}`);
+  }
+  for (const m of out.messages) await notifyOnce(m.key, m.text);
+  return out.status;
+}
+
 async function run() {
   const { data: cfg } = await ghRead("config.json");
   const config = { ...DEFAULT_CONFIG, ...cfg };
@@ -202,6 +234,7 @@ Deno.serve(async (req: Request) => {
       ["versi A", () => runForward("forward.json", "A")],
       ["versi C", () => runForward("forward-c.json", "C")],
       ["versi D", () => runForward("forward-d.json", "D")],
+      ["versi E", runE],
     ];
     const res: string[] = [];
     for (const [name, fn] of parts) {
