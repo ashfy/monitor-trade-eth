@@ -1,5 +1,5 @@
-import * as E from "./engine.js?v=5";
-import { maju, hasil, koin } from "./versie.js?v=5";
+import * as E from "./engine.js?v=6";
+import { maju, hasil, koin } from "./versie.js?v=6";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -33,12 +33,20 @@ let conn = { ...defaultConn(), ...LS.get("conn", {}) };
 const b64e = (s) => btoa(unescape(encodeURIComponent(s)));
 const b64d = (s) => decodeURIComponent(escape(atob(s.replace(/\n/g, ""))));
 
+async function siteGet(path) {
+  const r = await fetch(`./${path}?_=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  return { data: await r.json(), sha: null };
+}
+// API GitHub tanpa token dibatasi 60 permintaan per jam, jadi baca salinan di situs ini (tertinggal ±1 menit).
+// Dengan token, API dipakai lebih dulu dan salinan situs menjadi cadangan.
+async function readData(path) {
+  const d = defaultConn(), same = !conn.owner || !conn.repo || (conn.owner === d.owner && conn.repo === d.repo && (conn.branch || "main") === "main");
+  if (!same) return ghGet(path);
+  if (!conn.token || !conn.owner || !conn.repo) return siteGet(path);
+  return ghGet(path).catch(() => siteGet(path));
+}
 async function ghGet(path) {
-  if (!conn.owner || !conn.repo) {
-    const r = await fetch(`./${path}?_=${Date.now()}`);
-    if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-    return { data: await r.json(), sha: null };
-  }
   const headers = { Accept: "application/vnd.github+json" };
   if (conn.token) headers.Authorization = `Bearer ${conn.token}`;
   const r = await fetch(`https://api.github.com/repos/${conn.owner}/${conn.repo}/contents/${path}?ref=${conn.branch || "main"}&_=${Date.now()}`, { headers, cache: "no-store" });
@@ -115,6 +123,7 @@ const app = {
   simView: "a", // versi simulasi yang ditampilkan
   journalView: "a",
   server: {},
+  failed: [], // file data yang gagal dimuat pada percobaan terakhir
   c15: [],
   chartCandles: [],
   tf: "15m",
@@ -129,6 +138,9 @@ const activeSetup = () => {
   return simNow()?.setup || app.setup;
 };
 const simNow = () => ({ a: app.forward, c: app.forwardC, d: app.forwardD, e: app.forwardE })[app.simView];
+// Versi ini belum punya data sama sekali karena gagal dimuat (bukan karena belum ada setup).
+const simGagal = () => !simNow() && app.failed.includes(app.simView === "a" ? "forward" : `forward-${app.simView}`);
+const GAGAL = "Data setup gagal dimuat, jadi posisi dan setup belum bisa ditampilkan. App mencoba lagi tiap 2 menit.";
 const journalNow = () => (app.journalView === "manual" ? app.journal : simNow()?.journal || []);
 
 // ---------- Chart ----------
@@ -277,8 +289,19 @@ function evaluate() {
   app.result = E.evaluateDay(doc, closed, app.config, now);
 }
 
+function renderGagal() {
+  const pill = $("#statusPill");
+  pill.className = "pill sl";
+  pill.textContent = "Data gagal dimuat";
+  $("#statusCard").innerHTML = `<div class="status-big">Data gagal dimuat</div><p class="small muted">${GAGAL}</p>`;
+  $("#setupList").innerHTML = `<p class="muted small">Setup belum termuat.</p>`;
+  $("#timeline").innerHTML = `<li>Kejadian belum termuat.</li>`;
+  $("#serverInfo").textContent = $("#lineSeg").innerHTML = "";
+}
+
 function renderPantau() {
   const doc = activeSetup();
+  if (!app.previewSetup && simGagal()) return renderGagal();
   if (doc?.versiE) return renderE();
   const r = app.result;
   const last = app.c15.at(-1)?.c;
@@ -382,6 +405,7 @@ async function refreshMarket(fit = false) {
     evaluate();
     renderPrice();
     renderPantau();
+    renderOpen();
     drawChart(fit);
   } catch (e) {
     $("#sourceLabel").textContent = "data pasar gagal dimuat";
@@ -391,7 +415,7 @@ async function refreshMarket(fit = false) {
 
 async function loadRepoData() {
   const files = ["config", "setup", "journal", "state", "forward", "forward-c", "forward-d", "forward-e"];
-  const res = await Promise.allSettled(files.map((f) => ghGet(`data/${f}.json`)));
+  const res = await Promise.allSettled(files.map((f) => readData(`data/${f}.json`)));
   const [cfg, setup, journal, state, forward, forwardC, forwardD, forwardE] = res.map((r) => (r.status === "fulfilled" ? r.value.data : null));
   if (cfg) app.config = { ...E.DEFAULT_CONFIG, ...cfg };
   if (setup) app.setup = setup;
@@ -402,6 +426,7 @@ async function loadRepoData() {
   if (forwardD) app.forwardD = forwardD;
   if (forwardE) app.forwardE = forwardE;
   const failed = res.filter((r) => r.status === "rejected");
+  app.failed = files.filter((_, i) => res[i].status === "rejected");
   if (failed.length) console.warn("Gagal memuat:", failed.map((f) => f.reason.message));
 }
 
@@ -534,13 +559,38 @@ function renderCompare() {
     .map((n, i) => `<tr><td>${n}</td>${cols.map((c) => `<td>${c[i]}</td>`).join("")}</tr>`).join("")}</table>`;
 }
 
+// Posisi yang belum selesai pada versi yang sedang dilihat, dihitung di browser ini.
+function openPositions() {
+  if (app.journalView === "manual") return [];
+  const f = simNow();
+  if (app.simView === "e") return (f?.positions || []).map((p) => {
+    const q = app.liveE[p.symbol] || p;
+    return { nama: koin(p.symbol), side: p.side, entry: p.entry, sl: q.stop, pnl: q.last || q.exit !== undefined ? hasil(q, q.exit ?? q.last, f.config) : null };
+  });
+  const s = f?.setup;
+  if (!s?.setups?.length || !app.c15.length || app.c15[0].t > Date.parse(s.activeFrom)) return [];
+  const now = Date.now(), t = E.evaluateDay(s, app.c15.filter((c) => c.t + E.CANDLE_MS <= now), f.config, now).trade;
+  if (!t || t.result) return [];
+  const last = app.c15.at(-1).c;
+  return [{ nama: t.setupName, side: t.side, entry: t.entry, sl: t.sl, tp: t.tp, pnl: E.pnl({ side: t.side, entry: t.entry, exit: last, qty: t.qty }, f.config).netIdr }];
+}
+function renderOpen() {
+  const rows = openPositions();
+  $("#openCard").classList.toggle("hidden", !rows.length);
+  $("#openList").innerHTML = rows.map((p) => `<div class="setup-item"><div><b>${esc(p.nama)}</b> <span class="muted small">${p.side}</span>
+    <div class="lv">entry ${E.fmtNum(p.entry)} · SL ${E.fmtNum(p.sl)}${p.tp ? ` · TP ${E.fmtNum(p.tp)}` : ""}</div></div>
+    <span class="chip ${p.pnl == null ? "terbuka" : p.pnl >= 0 ? "tp" : "sl"}">${p.pnl == null ? "terbuka" : E.fmtIdr(p.pnl) || "0rb"}</span></div>`).join("");
+}
+
 function renderJournal() {
+  renderOpen();
   renderCompare();
   const st = E.journalStats(journalNow(), app.config);
   const sim = app.journalView !== "manual", f = simNow();
   document.querySelectorAll("#jrSeg button").forEach((b) => b.classList.toggle("on", b.dataset.jr === app.journalView));
   $("#btnAddTrade").classList.toggle("hidden", sim);
   $("#jrInfo").textContent = sim ? { a: "Versi A: metode awal. ", c: "Versi C: setup disusun Claude dari membaca chart. ", d: "Versi D: entry dan SL sama dengan A, TP mengikuti support/resistance harian, dan libur saat pasar menyamping (ADX 25 ke bawah). ", e: "Versi E: ikut tren harian di ETH, BTC, BNB, dan SOL, tanpa TP. Risiko 25rb per trade, setengah dari versi lain. " }[app.simView] + (f?.start ? `Berjalan sejak ${f.start}, ${f.days} hari, modal simulasi. ${f.active ? "Berjalan otomatis." : "Selesai."}` : "Mulai saat setup pertama terbit pagi hari.") : "Trade yang dicatat dari setup manual.";
+  if (sim && simGagal()) $("#jrInfo").textContent = GAGAL;
   $("#stats").innerHTML = `
     <div class="stat"><span>Saldo</span><b>${Math.round(st.balanceIdr / 1000).toLocaleString("id-ID")}rb</b></div>
     <div class="stat"><span>Total P/L</span><b class="${st.totalIdr >= 0 ? "pos" : "neg"}">${E.fmtIdr(st.totalIdr)}</b></div>
