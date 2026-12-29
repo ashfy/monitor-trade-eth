@@ -1,4 +1,4 @@
-// Versi D: entry dan SL sama dengan versi B, tetapi TP mengikuti support/resistance harian.
+// Versi D: entry dan SL sama dengan versi A, libur saat ADX rendah, dan TP mengikuti support/resistance harian.
 // Fungsi murni. Aturan lengkap di VERSI-D.md.
 import { atr } from "./autosetup.js";
 

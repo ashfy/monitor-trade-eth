@@ -1,6 +1,6 @@
 # Versi D: TP mengikuti support/resistance harian
 
-Entry, SL, dan hari libur sama persis dengan versi B (ADX 4H harus di atas 25). Hanya TP yang berbeda. Dikunci selama 30 hari sejak hari pertama. Angka di bawah pilihan awal, belum terbukti.
+Menggantikan versi B sejak 29 Des 2026. Entry dan SL sama dengan versi A, tetapi libur kalau ADX 4H tidak di atas 25. Dikunci selama 30 hari sejak hari pertama. Angka di bawah pilihan awal, belum terbukti.
 
 1. **Level:** puncak dan dasar candle harian dalam 90 hari terakhir, yang paling ekstrem dibanding 10 hari sebelum dan sesudahnya (hari terbaru cukup 1 hari sesudahnya). Level yang jaraknya kurang dari 0,5 ATR harian digabung.
 2. **Letak TP:** 0,1 ATR harian sebelum level.

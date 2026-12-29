@@ -107,7 +107,6 @@ const app = {
   previewSetup: null,
   journal: [],
   forward: null,
-  forwardB: null,
   forwardC: null,
   forwardD: null,
   simView: "a", // versi simulasi yang ditampilkan
@@ -125,7 +124,7 @@ const activeSetup = () => {
   if (app.setup?.setups?.length && app.setup.date >= todayWIB()) return app.setup;
   return simNow()?.setup || app.setup;
 };
-const simNow = () => ({ a: app.forward, b: app.forwardB, c: app.forwardC, d: app.forwardD })[app.simView];
+const simNow = () => ({ a: app.forward, c: app.forwardC, d: app.forwardD })[app.simView];
 const journalNow = () => (app.journalView === "manual" ? app.journal : simNow()?.journal || []);
 
 // ---------- Chart ----------
@@ -343,15 +342,14 @@ async function refreshMarket(fit = false) {
 }
 
 async function loadRepoData() {
-  const files = ["config", "setup", "journal", "state", "forward", "forward-b", "forward-c", "forward-d"];
+  const files = ["config", "setup", "journal", "state", "forward", "forward-c", "forward-d"];
   const res = await Promise.allSettled(files.map((f) => ghGet(`data/${f}.json`)));
-  const [cfg, setup, journal, state, forward, forwardB, forwardC, forwardD] = res.map((r) => (r.status === "fulfilled" ? r.value.data : null));
+  const [cfg, setup, journal, state, forward, forwardC, forwardD] = res.map((r) => (r.status === "fulfilled" ? r.value.data : null));
   if (cfg) app.config = { ...E.DEFAULT_CONFIG, ...cfg };
   if (setup) app.setup = setup;
   if (journal) app.journal = journal;
   if (state) app.server = state;
   if (forward) app.forward = forward;
-  if (forwardB) app.forwardB = forwardB;
   if (forwardC) app.forwardC = forwardC;
   if (forwardD) app.forwardD = forwardD;
   const failed = res.filter((r) => r.status === "rejected");
@@ -482,8 +480,8 @@ function renderCompare() {
     const s = E.journalStats(f?.journal || [], f?.config || app.config);
     return [s.count, s.count ? Math.round(s.winRate * 100) + "%" : "–", E.fmtIdr(s.totalIdr) || "0", Math.round(s.balanceIdr / 1000) + "rb"];
   };
-  const cols = [app.forward, app.forwardB, app.forwardC, app.forwardD].map(col);
-  $("#compare").innerHTML = `<table class="cmp"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr>${["Trade", "Win rate", "P/L", "Saldo"]
+  const cols = [app.forward, app.forwardC, app.forwardD].map(col);
+  $("#compare").innerHTML = `<table class="cmp"><tr><th></th><th>A</th><th>C</th><th>D</th></tr>${["Trade", "Win rate", "P/L", "Saldo"]
     .map((n, i) => `<tr><td>${n}</td>${cols.map((c) => `<td>${c[i]}</td>`).join("")}</tr>`).join("")}</table>`;
 }
 
@@ -493,7 +491,7 @@ function renderJournal() {
   const sim = app.journalView !== "manual", f = simNow();
   document.querySelectorAll("#jrSeg button").forEach((b) => b.classList.toggle("on", b.dataset.jr === app.journalView));
   $("#btnAddTrade").classList.toggle("hidden", sim);
-  $("#jrInfo").textContent = sim ? { a: "Versi A: metode awal. ", b: "Versi B: sama dengan A, tetapi libur saat pasar menyamping (ADX 25 ke bawah). ", c: "Versi C: setup disusun Claude dari membaca chart. ", d: "Versi D: sama dengan B, tetapi TP mengikuti support/resistance harian. " }[app.simView] + (f?.start ? `Berjalan sejak ${f.start}, ${f.days} hari, modal simulasi. ${f.active ? "Berjalan otomatis." : "Selesai."}` : "Mulai saat setup pertama terbit pagi hari.") : "Trade yang dicatat dari setup manual.";
+  $("#jrInfo").textContent = sim ? { a: "Versi A: metode awal. ", c: "Versi C: setup disusun Claude dari membaca chart. ", d: "Versi D: entry dan SL sama dengan A, TP mengikuti support/resistance harian, dan libur saat pasar menyamping (ADX 25 ke bawah). " }[app.simView] + (f?.start ? `Berjalan sejak ${f.start}, ${f.days} hari, modal simulasi. ${f.active ? "Berjalan otomatis." : "Selesai."}` : "Mulai saat setup pertama terbit pagi hari.") : "Trade yang dicatat dari setup manual.";
   $("#stats").innerHTML = `
     <div class="stat"><span>Saldo</span><b>${Math.round(st.balanceIdr / 1000).toLocaleString("id-ID")}rb</b></div>
     <div class="stat"><span>Total P/L</span><b class="${st.totalIdr >= 0 ? "pos" : "neg"}">${E.fmtIdr(st.totalIdr)}</b></div>

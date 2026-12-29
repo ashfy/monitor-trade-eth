@@ -200,7 +200,6 @@ Deno.serve(async (req: Request) => {
     const parts: [string, () => Promise<string>][] = [
       ["manual", run],
       ["versi A", () => runForward("forward.json", "A")],
-      ["versi B", () => runForward("forward-b.json", "B")],
       ["versi C", () => runForward("forward-c.json", "C")],
       ["versi D", () => runForward("forward-d.json", "D")],
     ];

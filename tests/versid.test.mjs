@@ -49,8 +49,8 @@ for (let i = 0; i < c15.length; i += 96) {
   const x = c15.slice(i, i + 96);
   daily.push({ t: x[0].t, o: x[0].o, h: Math.max(...x.map((c) => c.h)), l: Math.min(...x.map((c) => c.l)), c: x.at(-1).c });
 }
-test("30 hari: entry dan SL sama dengan B, hanya candle harian yang sudah tutup dipakai", () => {
-  const b = { ...json("forward-b.json"), active: true, start: null, setup: null, journal: [] }, d = json("forward-d.json");
+test("30 hari: entry dan SL sama dengan tanpa TP level, hanya candle harian yang sudah tutup dipakai", () => {
+  const d = json("forward-d.json"), b = { ...d, rules: { ...d.rules, tpMode: undefined }, active: true, start: null, setup: null, journal: [] };
   Object.assign(d, { active: true, start: null, setup: null, journal: [] });
   let used = 0, days = 0;
   for (let k = 0; k < 30; k++) {

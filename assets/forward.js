@@ -24,7 +24,7 @@ function dailyText(fwd, s, day, tag) {
     return `${h}\n\n${s.setups.map((x) => `${x.id}. ${x.name}: ${x.zone ? `zona ${fmtNum(x.zone[0])}–${fmtNum(x.zone[1])}, ` : ""}trigger ${fmtNum(x.trigger)}, SL ${fmtNum(x.sl)}, TP ${fmtNum(x.tp)}`).join("\n")}\n\nTidak perlu pasang order.`;
   }
   if (fwd.rules.minAdx) {
-    // Versi B dan D: ringkas, karena entry dan SL-nya biasanya sama dengan versi A.
+    // Versi D (dan B yang sudah dihentikan): ringkas, karena entry dan SL-nya biasanya sama dengan versi A.
     const h = `${tag} ETH ${s.date} (hari ${day} dari ${fwd.days})\nTren 4H: ${s.trend} · ADX ${fmtNum(s.adx, 1)} (batas ${fwd.rules.minAdx})`;
     if (s.sideways) return `${h}\nPasar menyamping, hari ini libur.`;
     const skip = (s.skipped || []).map((x) => `\n${x.id}. ${x.name} dilewati: ${x.reason}${x.level ? ` (${fmtNum(x.level)})` : ""}`).join("");
