@@ -158,3 +158,23 @@ Dasar: masuk 21.00 WIB searah tren harian (EMA20), SL 0,6 ATR harian, 1:1, palin
 - Turun terdalam di ETH sekitar 16,5R.
 
 Kode: `scripts/saring-e.mjs`.
+
+## Aturan 21.00 dengan untung dibiarkan jalan (29 Des 2026)
+
+**Kesimpulan: arah terbaik sejauh ini dari semua uji versi E, tetapi belum terbukti dan bukan aturan ber-win rate tinggi.**
+
+Entry 21.00 WIB searah EMA20 harian, tanpa TP. Keluar saat SL kena atau tren harian berbalik. 16 variasi (SL 0,6–3 ATR harian, SL tetap atau mengikuti harga, dengan atau tanpa saringan ADX dan funding). Dipilih dari ETH, BTC, BNB, SOL 2020–2023 menurut nilai t bulanan: SL 2 ATR yang mengikuti harga, dengan saringan.
+
+| Terpilih | 2020–2023 | 2024–2026 |
+|---|---|---|
+| ETH | +9,4R (125 trade, win 37,6%) | +11,0R (108 trade, win 34,3%) |
+| ETH, BTC, BNB, SOL | +67,7R (510 trade) | +33,3R (457 trade, win 33,9%, turun terdalam 21,4R) |
+| XRP, ADA, DOGE, LTC, LINK | +13,0R | +1,0R (turun terdalam sekitar 33R) |
+
+- 15 dari 16 variasi untung di empat koin pada kedua periode, dan 16 dari 16 untung di ETH pada kedua periode. Jadi hasilnya tidak bergantung pada satu pilihan angka.
+- Nilai t bulanan empat koin: 2,44 lalu 1,29. Untung empat koin 2024–2026 hampir semuanya dari 2026 (2024 −2,5R, 2025 +3,6R, 2026 +31,6R).
+- ETH 2024–2026 tanpa 3 trade terbaik: −1,2R. Posisi rata-rata bertahan sekitar 7 hari.
+- Koin dan periode ini sudah dipakai menilai ide lain, jadi bukan data uji yang bersih.
+- Fee maker 0,02% pada aturan 1:1 yang disaring: ETH +13,9R dan +8,5R, empat koin +61,8R dan −19,9R. Angka ini menganggap semua limit terisi.
+
+Kode: `scripts/jalan-e.mjs`.
