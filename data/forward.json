@@ -1,7 +1,7 @@
 {
   "active": true,
   "days": 30,
-  "start": null,
+  "start": "2026-12-29",
   "rules": {
     "trend": "ema",
     "useA": true,
@@ -22,6 +22,41 @@
     "entryMode": "close",
     "cutoffHourWIB": 23
   },
-  "setup": null,
+  "setup": {
+    "date": "2026-12-29",
+    "auto": true,
+    "trend": "naik",
+    "price": 1573.85,
+    "adx": 20.74,
+    "sideways": false,
+    "setups": [
+      {
+        "id": "A",
+        "side": "long",
+        "kind": "rejection",
+        "trigger": 1526.96,
+        "sl": 1488.52,
+        "tp": 1592.3,
+        "name": "Long rejection",
+        "zone": [
+          1511.58,
+          1526.96
+        ]
+      },
+      {
+        "id": "B",
+        "side": "long",
+        "kind": "breakout",
+        "trigger": 1582.92,
+        "sl": 1544.48,
+        "tp": 1648.27,
+        "name": "Long breakout"
+      }
+    ],
+    "cutoffHourWIB": 23,
+    "activeFrom": "2026-12-29T00:00:00.000Z",
+    "updatedAt": "2026-12-29T00:00:01.244Z",
+    "note": "Simulasi versi A · tren 4H naik · ADX 20,7"
+  },
   "journal": []
 }
