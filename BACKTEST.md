@@ -86,6 +86,29 @@ Total R, periode dan koin sama seperti tabel di atas. **Tidak dipakai:** jumlah 
 | 3R | +34,1 | +53,1 | +38,8 | +22,9 | +148,9 |
 | 4R | +39,2 | +54,9 | +36,9 | +20,4 | +151,4 |
 
+# Uji pair trading ETH/BTC (29 Des 2026)
+
+**Kesimpulan: tidak layak dipasang. Tidak satu pun dari 96 variasi untung di kedua periode, juga tanpa biaya.**
+
+Long koin yang ketinggalan dan short koin yang kemahalan saat selisih harganya jauh dari rata-rata, tutup saat selisihnya kembali normal. Data 1 jam Binance Futures. Sinyal di penutupan jam, eksekusi di pembukaan jam berikutnya. Fee 0,05% per sisi dan funding di kedua kaki, slippage 0,02% saat keluar (Desember 2026 memakai perkiraan funding 0,01%). Paling lama 2 × jendela. Setelah SL, tunggu selisih kembali normal dulu.
+
+96 variasi: rata-rata 3/7/14/30 hari, masuk saat selisih 1,5/2/2,5 simpangan baku, SL 1,5/3 simpangan baku, semua kondisi atau hanya saat ADX 4 jam ETH di bawah 25, ukuran kedua kaki sama atau mengikuti beta 30 hari. Dipilih dari ETH/BTC Jul 2020 – 2023 menurut nilai t bulanan. Terpilih: 30 hari, masuk 2,5, SL 1,5, semua kondisi, ukuran sama.
+
+| | 2020–2023 | 2024 – 28 Des 2026 |
+|---|---|---|
+| Untung dari 96 variasi | 1 | 3 |
+| Untung tanpa biaya | 2 | 24 |
+| Terpilih, ETH/BTC | +6,6R (36 trade, win 52,8%) | −17,5R (29 trade, win 27,6%, turun terdalam 20,4R) |
+| Terpilih, hanya saat ADX di bawah 25 | −1,2R (20 trade) | −5,9R (15 trade) |
+
+- Terpilih tanpa 3 trade terbaik: +0,2R di 2020–2023.
+- BNB, SOL, XRP, ADA, DOGE, LTC, LINK lawan BTC digabung: 0 dari 96 variasi untung di kedua periode.
+- Arah dibalik (ikut koin yang sedang kuat): 47 dari 96 variasi untung di kedua periode pada ETH/BTC, tetapi di tujuh pasangan lain hanya 9. Aturan terpilih yang dibalik: +18,6R / +8,2R, tanpa 3 trade terbaik −18,4R / −13,0R. Dilihat setelah hasil utama keluar, jadi belum menjadi bukti.
+- Empat variasi dicek dengan hitungan terpisah: jumlah trade dan total R sama.
+- Periode dan koin ini sudah berkali-kali dilihat, jadi bukan data uji yang bersih.
+
+Kode: `scripts/pair.mjs`.
+
 # Uji versi E: trade harian (29 Des 2026)
 
 **Kesimpulan: tidak layak dipasang. Tidak ada aturan yang untung di kedua periode.**
