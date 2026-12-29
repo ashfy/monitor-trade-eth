@@ -3,9 +3,9 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import {
   evaluateDay, describeEvent, fmtWIB, fmtIdr, fmtUsd, CANDLE_MS, DEFAULT_CONFIG,
-} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@63f1abe6cf91724112474ef95b971a2ed1fd1e31/assets/engine.js";
-import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@63f1abe6cf91724112474ef95b971a2ed1fd1e31/assets/forward.js";
-import { buildMarket } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@63f1abe6cf91724112474ef95b971a2ed1fd1e31/assets/versic.js";
+} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/engine.js";
+import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/forward.js";
+import { buildMarket } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/versic.js";
 
 const REPO = "ashfy/monitor-trade-eth";
 const env = (k: string) => Deno.env.get(k) || "";
