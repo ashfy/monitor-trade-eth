@@ -127,3 +127,16 @@ Kandidat: tembus rentang 07.00–11.00 searah tren harian. 13 perubahan tunggal 
 - Kedua versi hasil perbaikan membuka sekitar 6 trade sebulan di ETH, bukan tiap hari.
 
 Kode: `scripts/refine-e.mjs`.
+
+## Trade tiap hari, 1:1, mengejar win rate (29 Des 2026)
+
+**Kesimpulan: tidak ada penentu arah yang win rate-nya cukup di atas 50% untuk menutup biaya.**
+
+Wajib masuk tiap hari pukul 07.00, 14.00, atau 21.00 WIB. SL 0,3 atau 0,6 ATR harian, TP sama jauh, ditutup paksa setelah 24 jam. 12 penentu arah × 3 jam × 2 SL = 72 kombinasi di ETH.
+
+- Untung di 2020–2023: 0. Untung di 2024–2026: 1. Untung di keduanya: 0.
+- Win rate tertinggi 2020–2023: 52,4% (lawan RSI 15 menit, 07.00, SL 0,3 ATR). Aturan yang sama di 2024–2026: 47,1%.
+- Regresi logistik dengan 14 ciri (gerak harga, tren, RSI, ADX, funding, BTC), dilatih ulang tiap tahun hanya dari data sebelumnya di 9 koin: win rate ETH 2022–2026 46–50%, rugi di keenam kombinasi jam dan SL.
+- TP didekatkan (07.00, tren harian, SL 0,6 ATR, 2024–2026): win rate naik dari 48,6% (1:1) ke 88,6% (TP 0,1 × SL), hasilnya tetap −15,9R sampai −41,3R.
+
+Kode: `scripts/harian-e.mjs`.
