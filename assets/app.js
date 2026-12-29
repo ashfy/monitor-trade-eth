@@ -1,4 +1,4 @@
-import * as E from "./engine.js";
+import * as E from "./engine.js?v=3";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
