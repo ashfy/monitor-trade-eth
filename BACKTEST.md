@@ -85,3 +85,28 @@ Total R, periode dan koin sama seperti tabel di atas. **Tidak dipakai:** jumlah 
 | 2R | +45,9 | +40,2 | +37,2 | +15,6 | +138,9 |
 | 3R | +34,1 | +53,1 | +38,8 | +22,9 | +148,9 |
 | 4R | +39,2 | +54,9 | +36,9 | +20,4 | +151,4 |
+
+# Uji versi E: trade harian (29 Des 2026)
+
+**Kesimpulan: tidak layak dipasang. Tidak ada aturan yang untung di kedua periode.**
+
+Entry 07.00–21.00 WIB dari chart 15 menit dan 1 jam, maksimal 1 trade per hari, posisi ditutup paksa 23.00 WIB. Data ETHUSDT Futures 15M arsip Binance. Fee 0,05% per sisi, slippage 0,02% saat SL dan tutup paksa, funding dihitung (Desember 2026 memakai perkiraan 0,01%). Aturan dipilih di Jul 2020 – 2023, lalu dicek di 2024 – 27 Des 2026.
+
+120 variasi dalam dua putaran. Putaran kedua dirancang setelah melihat hasil putaran pertama, termasuk periode cek.
+
+| | Variasi | Untung 2020–2023 | Untung 2024–2026 | Untung di keduanya |
+|---|---|---|---|---|
+| Putaran 1: pullback, tembus rentang pagi, tembusan gagal, RSI jenuh; SL 1–2,5 ATR 1 jam | 96 | 19 | 0 | 0 |
+| Putaran 2: SL 0,4–0,8 ATR harian, hanya searah tren kuat | 24 | 10 | 1 | 0 |
+
+| Aturan | 2020–2023 | 2024–2026 |
+|---|---|---|
+| Terbaik putaran 1: tembusan gagal + tren 4H, SL 1,5 ATR, 1:2,5 | +7,7R (223 trade) | −61,9R (206 trade) |
+| Terbaik putaran 2: tembusan gagal + ADX>25, SL 0,4 ATR harian, tutup malam | +22,5R (131 trade) | −10,2R (106 trade) |
+| Sering trade dan paling dekat impas: tembus rentang pagi + tren harian, SL 0,8 ATR harian, 1:1 | +4,5R (616 trade) | −2,6R (543 trade) |
+
+- Aturan terakhir di koin lain, 2024–2026: BTC −20,3R, BNB −8,6R, SOL −15,7R.
+- Putaran 1 memakan biaya sekitar 0,1R per trade. Dengan fee maker 0,02% untuk entry dan TP, tetap tidak ada yang untung di keduanya pada putaran 1, dan 2 dari 24 pada putaran 2 (tipis).
+- Sebagian variasi putaran 1 dicocokkan dengan `assets/engine.js`: 4.356 trade yang selesai lewat SL atau TP, semuanya sama.
+
+Kode: `scripts/backtest-e.mjs`.
