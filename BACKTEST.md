@@ -72,3 +72,16 @@ Kode: `assets/versid.js`, `scripts/backtest-d.mjs`.
 | SL 2 ATR, 1:6, SL ke entry | +56,0 | +38,4 | +36,0 | −7,1 |
 
 Harga koin-koin ini sering bergerak bersama, jadi buktinya tidak sekuat empat uji terpisah. Setelah 2024, versi D di BNB hanya +0,6R dan di SOL −4,2R. Funding tidak dihitung. Kode: `scripts/uji-tpsl.mjs`.
+
+## Versi D dengan SL digeser ke entry (29 Des 2026)
+
+Total R, periode dan koin sama seperti tabel di atas. **Tidak dipakai:** jumlah empat koin selalu lebih rendah daripada SL tetap.
+
+| SL ke entry setelah untung | ETH | BTC | BNB | SOL | Jumlah |
+|---|---|---|---|---|---|
+| Tidak digeser | +46,1 | +71,4 | +39,0 | +26,0 | +182,5 |
+| 1R | +19,5 | +33,5 | +29,6 | +18,1 | +100,7 |
+| 1,5R | +25,5 | +27,7 | +34,0 | +23,3 | +110,5 |
+| 2R | +45,9 | +40,2 | +37,2 | +15,6 | +138,9 |
+| 3R | +34,1 | +53,1 | +38,8 | +22,9 | +148,9 |
+| 4R | +39,2 | +54,9 | +36,9 | +20,4 | +151,4 |
