@@ -1,0 +1,22 @@
+{
+  "active": true,
+  "days": 30,
+  "start": null,
+  "rules": {
+    "emaDays": 20,
+    "adxMin": 25,
+    "fundingMax": 0.00015,
+    "slAtr": 2
+  },
+  "config": {
+    "symbols": ["ETHUSDT", "BTCUSDT", "BNBUSDT", "SOLUSDT"],
+    "startingBalanceIdr": 500000,
+    "riskIdr": 25000,
+    "idrPerUsd": 16700,
+    "feeRate": 0.0005,
+    "slipRate": 0.0002
+  },
+  "lastCheck": null,
+  "positions": [],
+  "journal": []
+}

@@ -268,7 +268,7 @@ export function describeEvent(e, setupDoc) {
 }
 
 export function journalStats(journal, cfg = DEFAULT_CONFIG) {
-  const trades = journal.filter((j) => j.result === "tp" || j.result === "sl");
+  const trades = journal.filter((j) => ["tp", "sl", "tren"].includes(j.result));
   const wins = trades.filter((j) => j.pnlIdr > 0).length;
   const total = trades.reduce((a, j) => a + (j.pnlIdr || 0), 0);
   return {
