@@ -110,3 +110,20 @@ Entry 07.00–21.00 WIB dari chart 15 menit dan 1 jam, maksimal 1 trade per hari
 - Sebagian variasi putaran 1 dicocokkan dengan `assets/engine.js`: 4.356 trade yang selesai lewat SL atau TP, semuanya sama.
 
 Kode: `scripts/backtest-e.mjs`.
+
+## Perbaikan kandidat versi E (29 Des 2026)
+
+**Kesimpulan: versi tutup malam tetap tidak untung. Versi menginap untung di ETH, tetapi gagal di lima koin baru.**
+
+Kandidat: tembus rentang 07.00–11.00 searah tren harian. 13 perubahan tunggal dan 4 gabungan dinilai dari ETH, BTC, BNB, dan SOL Jul 2020 – 2023. XRP, ADA, DOGE, LTC, dan LINK tidak dipakai memilih. Total R, 2020–2023 / 2024–2026:
+
+| Aturan | ETH | ETH, BTC, BNB, SOL | Lima koin baru |
+|---|---|---|---|
+| Awal: SL 0,8 ATR harian, 1:1, tutup 23.00 | +4,5 / −2,6 | −2,6 / −47,1 | −81,5 / −63,6 |
+| **Terpilih:** entry sampai 17.00, tembus 0,1 ATR lebih jauh, SL 0,5 ATR, 1:2, tutup 23.00 | +9,0 / −1,2 | +29,8 / −1,6 | −58,6 / −46,0 |
+| Menginap: entry sama, SL 0,8 ATR, tanpa TP, tutup 07.00 besok | +8,9 / +24,8 | +19,4 / +38,1 | −10,8 / −9,7 |
+
+- Versi menginap bukan yang terpilih. Ia menonjol setelah periode 2024–2026 dilihat, jadi angkanya cenderung terlalu bagus. Nilai t di ETH 0,72 dan 1,56. Tanpa 3 trade terbaik, ETH 2024–2026 menjadi +7,2R.
+- Kedua versi hasil perbaikan membuka sekitar 6 trade sebulan di ETH, bukan tiap hari.
+
+Kode: `scripts/refine-e.mjs`.
