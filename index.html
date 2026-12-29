@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/style.css?v=5" />
+  <link rel="stylesheet" href="assets/style.css?v=6" />
   <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -102,6 +102,11 @@
         <h3>Perbandingan simulasi</h3>
         <div id="compare"></div>
       </div>
+      <div class="card hidden" id="openCard">
+        <h3>Posisi terbuka</h3>
+        <div id="openList"></div>
+        <p class="small muted">P/L berjalan, belum masuk saldo sampai trade selesai.</p>
+      </div>
       <div class="stats" id="stats"></div>
       <div class="card" id="equityCard">
         <h3>Saldo per trade</h3>
@@ -175,6 +180,6 @@
     <button data-view="atur"><span>⚙</span>Atur</button>
   </nav>
 
-  <script type="module" src="assets/app.js?v=5"></script>
+  <script type="module" src="assets/app.js?v=6"></script>
 </body>
 </html>
