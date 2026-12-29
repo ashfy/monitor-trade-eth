@@ -1,0 +1,39 @@
+{
+  "active": true,
+  "days": 30,
+  "start": null,
+  "rules": {
+    "trend": "ema",
+    "useA": true,
+    "useB": true,
+    "lookbackH": 24,
+    "slAtr": 1.5,
+    "rr": 1.7,
+    "minAdx": 25,
+    "tpMode": "level",
+    "levelDays": 90,
+    "pivotDays": 10,
+    "mergeAtr": 0.5,
+    "bufferAtr": 0.1,
+    "strongAdx": 35,
+    "minTargetRR": 1.7,
+    "maxAtr": 4,
+    "maxAtrStrong": 8,
+    "openRR": 6,
+    "openRRStrong": 12
+  },
+  "config": {
+    "symbol": "ETHUSDT",
+    "startingBalanceIdr": 500000,
+    "riskIdr": 50000,
+    "idrPerUsd": 16700,
+    "leverage": 15,
+    "feeRate": 0.0005,
+    "minRR": 1.3,
+    "fillWindowCandles": 2,
+    "entryMode": "close",
+    "cutoffHourWIB": 23
+  },
+  "setup": null,
+  "journal": []
+}

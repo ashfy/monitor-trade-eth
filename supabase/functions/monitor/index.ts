@@ -3,9 +3,9 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import {
   evaluateDay, describeEvent, fmtWIB, fmtIdr, fmtUsd, CANDLE_MS, DEFAULT_CONFIG,
-} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@b36c10ec10bace7d2bf87a5d83a886db5efeba10/assets/engine.js";
-import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@b36c10ec10bace7d2bf87a5d83a886db5efeba10/assets/forward.js";
-import { buildMarket } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@b36c10ec10bace7d2bf87a5d83a886db5efeba10/assets/versic.js";
+} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/engine.js";
+import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/forward.js";
+import { buildMarket } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/versic.js";
 
 const REPO = "ashfy/monitor-trade-eth";
 const env = (k: string) => Deno.env.get(k) || "";
@@ -42,11 +42,11 @@ const SOURCES: [string, string][] = [
   ["binance-futures", "https://fapi.binance.com/fapi/v1/klines"],
   ["binance-spot", "https://data-api.binance.vision/api/v3/klines"],
 ];
-async function fetchCandles(symbol: string, start: number, sources = SOURCES) {
+async function fetchCandles(symbol: string, start: number, sources = SOURCES, interval = "15m") {
   const errors: string[] = [];
   for (const [name, base] of sources) {
     try {
-      const r = await fetch(`${base}?symbol=${symbol}&interval=15m&startTime=${start}&limit=1000`, {
+      const r = await fetch(`${base}?symbol=${symbol}&interval=${interval}&startTime=${start}&limit=1000`, {
         signal: AbortSignal.timeout(10000),
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -108,7 +108,10 @@ async function runForward(file: string, version: string) {
       await ghWrite("market.json", buildMarket(h.candles, openAt, today, !["terbuka", "order"].includes(st), h.source), m.sha, `data chart ${today}`);
     }
   }
-  const out = stepForward(fwd, candles, now, source, version, external);
+  let daily = null;
+  if (fwd.rules.tpMode === "level" && fwd.setup?.date !== new Date(now + 7 * 36e5).toISOString().slice(0, 10))
+    daily = (await fetchCandles(fwd.config.symbol, now - 200 * 864e5, SOURCES.slice(0, 1), "1d")).candles;
+  const out = stepForward(fwd, candles, now, source, version, external, daily);
   // Simpan dulu baru kirim pesan. Pesan yang gagal dicoba lagi menit berikutnya.
   if (JSON.stringify(out.fwd) !== JSON.stringify(fwd)) {
     if (!out.fwd.active) for (const m of out.messages) await notifyOnce(m.key, m.text);
@@ -197,8 +200,8 @@ Deno.serve(async (req: Request) => {
     const parts: [string, () => Promise<string>][] = [
       ["manual", run],
       ["versi A", () => runForward("forward.json", "A")],
-      ["versi B", () => runForward("forward-b.json", "B")],
       ["versi C", () => runForward("forward-c.json", "C")],
+      ["versi D", () => runForward("forward-d.json", "D")],
     ];
     const res: string[] = [];
     for (const [name, fn] of parts) {

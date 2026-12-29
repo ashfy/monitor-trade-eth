@@ -26,3 +26,62 @@ Delapan aturan tren umum (tembus 20/55 hari, rata-rata 50/100/200, silang 20/100
 BTC 2024–2026: +52% (turun 29%) dibanding +16% (turun 65%).
 
 Batasan: hanya ±6 tahun data dan aset yang selamat, pajak tidak dihitung, tahun 2022 (−31%) dan 2026 (−7%) tetap rugi. Belum diuji berjalan. Kode: `scripts/backtest-tren.py`.
+
+# Uji versi D: TP dari support/resistance harian (29 Des 2026)
+
+**Kesimpulan: menjanjikan, tetapi belum terbukti. Aturan levelnya dipilih setelah melihat hasil, jadi angkanya cenderung terlalu bagus.**
+
+Data: ETHUSDT Futures 15M dari arsip Binance. Biaya sama seperti uji di atas. Posisi diikuti sampai SL atau TP, paling lama 180 hari. Versi B di sini memakai ADX di atas 25.
+
+| Periode | Versi | Trade | Win rate | Total | Kalah beruntun | Turun terdalam |
+|---|---|---|---|---|---|---|
+| Jul 2020 – 2023 | B | 174 | 37,4% | −13,1R | 12 | 21,0R |
+| | D | 72 | 26,4% | +13,4R | 9 | 12,1R |
+| 2024 – 19 Des 2026 | B | 163 | 41,1% | +1,5R | 6 | 14,3R |
+| | D | 84 | 26,2% | +30,8R | 11 | 12,7R |
+
+- Hasil D bertumpu pada sedikit trade besar. Tanpa 3 trade terbaik: −5,8R (2020–2023) dan +0,5R (2024–2026). Nilai t 0,71 dan 1,21, jadi belum bisa dibedakan dari kebetulan.
+- Dengan funding, D menjadi +9,5R dan +29,8R.
+- Satu short dari 12 Mei 2022 tidak menyentuh SL atau TP dalam 180 hari dan tidak ikut dihitung. Selama itu D tidak membuka trade lain.
+
+Delapan variasi yang dicoba (total R untuk D):
+
+| Aturan | 2020–2023 | 2024–2026 |
+|---|---|---|
+| Rancangan pertama: puncak 3 hari, 180 hari ke belakang | +0,4 | −11,5 |
+| Puncak 5 hari | +3,9 | −7,3 |
+| Puncak 10 hari | +0,7 | −1,8 |
+| 90 hari ke belakang | +7,3 | +16,3 |
+| **Puncak 10 hari, 90 hari ke belakang (dipakai)** | **+13,4** | **+30,8** |
+| Rasio minimal 1:1,3 | −6,2 | −19,4 |
+| Penggabungan level 1 ATR | +0,4 | −11,5 |
+| Level yang terlalu dekat dilompati, bukan dilewati | −8,8 | +11,8 |
+
+Kode: `assets/versid.js`, `scripts/backtest-d.mjs`.
+
+# Mencari SL dan TP terbaik (29 Des 2026)
+
+**Kesimpulan: tidak ada angka optimal yang terbukti. SL 1,5 ATR dengan TP level harian (versi D) tetap jadi pilihan karena paling konsisten di empat koin.**
+
+55 kombinasi SL (1–3 ATR) dan cara keluar (TP tetap, SL naik ke entry, trailing, level harian) dengan entry versi B di ETH, Jul 2020 – Des 2026. Yang terbaik di ETH: SL 2 ATR, TP 1:6, SL ke entry setelah untung 2R. Aturan yang sama lalu dicoba di koin yang tidak dipakai memilih. Angka total R:
+
+| | ETH | BTC | BNB | SOL (sejak Jul 2021) |
+|---|---|---|---|---|
+| Versi B | −11,6 | +29,3 | +17,8 | +35,2 |
+| Versi D | +46,1 | +71,4 | +39,0 | +26,0 |
+| SL 2 ATR, 1:6, SL ke entry | +56,0 | +38,4 | +36,0 | −7,1 |
+
+Harga koin-koin ini sering bergerak bersama, jadi buktinya tidak sekuat empat uji terpisah. Setelah 2024, versi D di BNB hanya +0,6R dan di SOL −4,2R. Funding tidak dihitung. Kode: `scripts/uji-tpsl.mjs`.
+
+## Versi D dengan SL digeser ke entry (29 Des 2026)
+
+Total R, periode dan koin sama seperti tabel di atas. **Tidak dipakai:** jumlah empat koin selalu lebih rendah daripada SL tetap.
+
+| SL ke entry setelah untung | ETH | BTC | BNB | SOL | Jumlah |
+|---|---|---|---|---|---|
+| Tidak digeser | +46,1 | +71,4 | +39,0 | +26,0 | +182,5 |
+| 1R | +19,5 | +33,5 | +29,6 | +18,1 | +100,7 |
+| 1,5R | +25,5 | +27,7 | +34,0 | +23,3 | +110,5 |
+| 2R | +45,9 | +40,2 | +37,2 | +15,6 | +138,9 |
+| 3R | +34,1 | +53,1 | +38,8 | +22,9 | +148,9 |
+| 4R | +39,2 | +54,9 | +36,9 | +20,4 | +151,4 |

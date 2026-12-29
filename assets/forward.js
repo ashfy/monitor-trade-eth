@@ -3,6 +3,7 @@
 import { evaluateDay, describeEvent, fmtWIB, fmtIdr, fmtUsd, fmtNum, journalStats, CANDLE_MS, WIB_OFFSET_MS } from "./engine.js";
 import { buildSetups } from "./autosetup.js";
 import { checkSetupC } from "./versic.js";
+import { applyTargets } from "./versid.js";
 
 const D = 864e5, HOUR = 36e5;
 export const SETUP_HOUR = 7; // 07.00 WIB = tutup candle 4H
@@ -23,11 +24,13 @@ function dailyText(fwd, s, day, tag) {
     return `${h}\n\n${s.setups.map((x) => `${x.id}. ${x.name}: ${x.zone ? `zona ${fmtNum(x.zone[0])}–${fmtNum(x.zone[1])}, ` : ""}trigger ${fmtNum(x.trigger)}, SL ${fmtNum(x.sl)}, TP ${fmtNum(x.tp)}`).join("\n")}\n\nTidak perlu pasang order.`;
   }
   if (fwd.rules.minAdx) {
-    // Versi B: ringkas, karena levelnya biasanya sama dengan versi A.
+    // Versi D (dan B yang sudah dihentikan): ringkas, karena entry dan SL-nya biasanya sama dengan versi A.
     const h = `${tag} ETH ${s.date} (hari ${day} dari ${fwd.days})\nTren 4H: ${s.trend} · ADX ${fmtNum(s.adx, 1)} (batas ${fwd.rules.minAdx})`;
     if (s.sideways) return `${h}\nPasar menyamping, hari ini libur.`;
-    if (!s.setups.length) return `${h}\nTidak ada setup karena tren tidak jelas.`;
-    return `${h}\nTren cukup kuat, setup dipakai:\n${s.setups.map((x) => `${x.id}. ${x.name}: trigger ${fmtNum(x.trigger)}, SL ${fmtNum(x.sl)}, TP ${fmtNum(x.tp)}`).join("\n")}`;
+    const skip = (s.skipped || []).map((x) => `\n${x.id}. ${x.name} dilewati: ${x.reason}${x.level ? ` (${fmtNum(x.level)})` : ""}`).join("");
+    if (!s.setups.length) return skip ? `${h}\nHari ini libur.${skip}` : `${h}\nTidak ada setup karena tren tidak jelas.`;
+    const why = (x) => (x.target ? ` (1:${fmtNum(x.rr, 1)}, ${x.target}${x.level ? ` ${fmtNum(x.level)}` : ""})` : "");
+    return `${h}\nTren cukup kuat, setup dipakai:\n${s.setups.map((x) => `${x.id}. ${x.name}: trigger ${fmtNum(x.trigger)}, SL ${fmtNum(x.sl)}, TP ${fmtNum(x.tp)}${why(x)}`).join("\n")}${skip}`;
   }
   const head = `${tag} Setup ETH ${s.date} (hari ${day} dari ${fwd.days})\nTren 4H: ${s.trend} · harga ${fmtUsd(s.price)}`;
   if (!s.setups.length) return `${head}\nTidak ada setup hari ini karena tren tidak jelas.`;
@@ -44,9 +47,10 @@ function statsText(fwd) {
 
 /**
  * Satu putaran. candles = 15M urut naik (boleh memuat candle berjalan).
+ * daily = candle harian, hanya untuk versi D (rules.tpMode "level").
  * Kembalikan { fwd, messages: [{key, text}], status }. fwd baru; yang lama tidak diubah.
  */
-export function stepForward(old, candles, now, source = "", version = "A", external = null) {
+export function stepForward(old, candles, now, source = "", version = "A", external = null, daily = null) {
   const tag = `[SIMULASI versi ${version}]`, prefix = version === "A" ? "sim" : `sim${version}`;
   const fwd = structuredClone(old), messages = [];
   const say = (key, text) => messages.push({ key: `${prefix}|${key}`, text });
@@ -117,10 +121,11 @@ export function stepForward(old, candles, now, source = "", version = "A", exter
   if (!manual && !lateFirst && !over && !broke && !busy && now >= openAt && now < cutoff && fwd.setup?.date !== today) {
     const past = closed.filter((c) => c.t + CANDLE_MS <= openAt);
     if (past.length < 2000 || openAt - (past[past.length - 1].t + CANDLE_MS) > HOUR) throw new Error("Data candle untuk setup belum lengkap");
-    const b = buildSetups(past.filter((c) => c.t >= openAt - 25 * D), openAt, fwd.rules);
+    let b = buildSetups(past.filter((c) => c.t >= openAt - 25 * D), openAt, fwd.rules);
+    if (fwd.rules.tpMode === "level") b = applyTargets(b, daily, openAt, fwd.rules);
     fwd.start ||= today;
     fwd.setup = {
-      date: today, auto: true, trend: b.trend, price: b.price, adx: b.adx, sideways: b.sideways, setups: b.setups, cutoffHourWIB: fwd.config.cutoffHourWIB,
+      date: today, auto: true, trend: b.trend, price: b.price, adx: b.adx, sideways: b.sideways, setups: b.setups, ...(b.skipped?.length ? { skipped: b.skipped } : {}), cutoffHourWIB: fwd.config.cutoffHourWIB,
       // Hanya trigger sesudah setup terbit yang dihitung.
       activeFrom: new Date(Math.max(openAt, Math.ceil(now / CANDLE_MS - 1) * CANDLE_MS)).toISOString(),
       updatedAt: new Date(now).toISOString(), note: `Simulasi versi ${version} · tren 4H ${b.trend} · ADX ${fmtNum(b.adx, 1)}${b.sideways ? " · menyamping, libur" : ""}`,

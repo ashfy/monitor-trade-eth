@@ -1,4 +1,4 @@
-import * as E from "./engine.js?v=3";
+import * as E from "./engine.js?v=4";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -66,12 +66,12 @@ const SOURCES = [
   { name: "Binance Spot", url: (i, l, s) => `https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${i}&limit=${l}` },
 ];
 let sourceIdx = 0;
-async function klines(interval, limit) {
+async function klines(interval, limit, endTime) {
   let err;
   for (let k = 0; k < SOURCES.length; k++) {
     const idx = (sourceIdx + k) % SOURCES.length;
     try {
-      const r = await fetch(SOURCES[idx].url(interval, limit, app.config.symbol || "ETHUSDT"));
+      const r = await fetch(SOURCES[idx].url(interval, limit, app.config.symbol || "ETHUSDT") + (endTime ? `&endTime=${endTime}` : ""));
       if (!r.ok) throw new Error("HTTP " + r.status);
       const rows = await r.json();
       sourceIdx = idx;
@@ -83,6 +83,23 @@ async function klines(interval, limit) {
   throw err;
 }
 
+// Candle 15M sejak `from`. Satu permintaan maksimal 1000 candle (±10 hari); posisi yang lebih lama perlu candle tambahan.
+let older = [];
+async function klines15(from, limit) {
+  const rows = await klines("15m", Math.min(1000, limit));
+  if (limit <= 1000) return rows;
+  // `older` disimpan supaya tidak diunduh ulang tiap 15 detik.
+  if (older.length && older.at(-1).t < rows[0].t - E.CANDLE_MS) older = [];
+  let start = older[0]?.t ?? rows[0].t;
+  while (start > from) {
+    const page = await klines("15m", 1000, start - 1);
+    if (!page.length) break;
+    older = page.concat(older);
+    start = page[0].t;
+  }
+  return older.filter((c) => c.t < rows[0].t).concat(rows);
+}
+
 // ---------- State aplikasi ----------
 const app = {
   config: { ...E.DEFAULT_CONFIG },
@@ -90,8 +107,8 @@ const app = {
   previewSetup: null,
   journal: [],
   forward: null,
-  forwardB: null,
   forwardC: null,
+  forwardD: null,
   simView: "a", // versi simulasi yang ditampilkan
   journalView: "a",
   server: {},
@@ -107,7 +124,7 @@ const activeSetup = () => {
   if (app.setup?.setups?.length && app.setup.date >= todayWIB()) return app.setup;
   return simNow()?.setup || app.setup;
 };
-const simNow = () => ({ a: app.forward, b: app.forwardB, c: app.forwardC })[app.simView];
+const simNow = () => ({ a: app.forward, c: app.forwardC, d: app.forwardD })[app.simView];
 const journalNow = () => (app.journalView === "manual" ? app.journal : simNow()?.journal || []);
 
 // ---------- Chart ----------
@@ -226,7 +243,7 @@ function renderPantau() {
   // Kartu status
   let html = `<div class="status-big">${STATUS_TEXT[status]}</div>`;
   if (!doc || !(doc.setups || []).length) {
-    html += `<p class="muted small">${doc?.auto ? (doc.reason ? "Versi C memilih libur hari ini." : doc.sideways ? "Pasar menyamping, versi B libur hari ini." : "Simulasi hari ini tanpa setup karena tren tidak jelas.") : "Isi setup di tab Setup, atau tunggu setup simulasi pukul 07.00 WIB."}</p>`;
+    html += `<p class="muted small">${doc?.auto ? (doc.reason ? "Versi C memilih libur hari ini." : doc.sideways ? `Pasar menyamping, versi ${app.simView.toUpperCase()} libur hari ini.` : doc.skipped ? "Versi D libur: target ke support/resistance harian tidak layak." : "Simulasi hari ini tanpa setup karena tren tidak jelas.") : "Isi setup di tab Setup, atau tunggu setup simulasi pukul 07.00 WIB."}</p>`;
   } else if (r?.trade) {
     const t = r.trade;
     let live = t.pnlIdr;
@@ -266,11 +283,12 @@ function renderPantau() {
           const zone = s.kind === "rejection" ? `zona ${E.fmtNum(s.zone[0], 0)}–${E.fmtNum(s.zone[1], 0)} · ` : "";
           const sz = E.sizing({ side: s.side, entry: s.trigger, sl: s.sl, tp: s.tp }, app.config);
           return `<div class="setup-item"><div><b>${esc(s.id)}. ${esc(s.name)}</b> <span class="muted small">${s.side} ${kind}</span>
-            <div class="lv">${zone}trigger ${E.fmtNum(s.trigger)} · SL ${E.fmtNum(s.sl)} · TP ${E.fmtNum(s.tp)} · ≈1:${E.fmtNum(sz.rr, 1)}</div></div>
+            <div class="lv">${zone}trigger ${E.fmtNum(s.trigger)} · SL ${E.fmtNum(s.sl)} · TP ${E.fmtNum(s.tp)} · ≈1:${E.fmtNum(sz.rr, 1)}${s.target ? ` · ${esc(s.target)}` : ""}</div></div>
             <span class="chip ${ph}">${PHASE_TEXT[ph] || ph}</span></div>`;
         })
         .join("")
     : `<p class="muted small">Belum ada setup untuk ${esc(doc?.date || "hari ini")}.</p>`;
+  for (const s of doc?.skipped || []) $("#setupList").insertAdjacentHTML("beforeend", `<p class="small muted">${esc(s.id)}. ${esc(s.name)} dilewati: ${esc(s.reason)}${s.level ? ` (${E.fmtNum(s.level)})` : ""}.</p>`);
   if (doc?.note) $("#setupList").insertAdjacentHTML("beforeend", `<p class="small muted">${esc(doc.note)}</p>`);
 
   // Kejadian
@@ -308,10 +326,10 @@ function renderPrice() {
 async function refreshMarket(fit = false) {
   try {
     const doc = activeSetup();
-    // 15M sejak 2 jam sebelum hari setup (maks 1000 candle) untuk mesin aturan
-    let need = 200;
-    if (doc?.date) need = Math.min(1000, Math.ceil((Date.now() - E.wibDayStart(doc.date) + 2 * 3600e3) / E.CANDLE_MS) + 2);
-    app.c15 = await klines("15m", Math.max(need, 200));
+    // 15M sejak 2 jam sebelum hari setup untuk mesin aturan. Setup manual lama (tanpa auto) cukup 1000 candle.
+    const from = doc?.date ? E.wibDayStart(doc.date) - 2 * 3600e3 : Date.now();
+    const need = Math.max(200, Math.ceil((Date.now() - from) / E.CANDLE_MS) + 2);
+    app.c15 = await klines15(from, doc?.auto ? need : Math.min(1000, need));
     app.chartCandles = app.tf === "15m" ? app.c15.slice(-300) : await klines(app.tf, 300);
     evaluate();
     renderPrice();
@@ -324,16 +342,16 @@ async function refreshMarket(fit = false) {
 }
 
 async function loadRepoData() {
-  const files = ["config", "setup", "journal", "state", "forward", "forward-b", "forward-c"];
+  const files = ["config", "setup", "journal", "state", "forward", "forward-c", "forward-d"];
   const res = await Promise.allSettled(files.map((f) => ghGet(`data/${f}.json`)));
-  const [cfg, setup, journal, state, forward, forwardB, forwardC] = res.map((r) => (r.status === "fulfilled" ? r.value.data : null));
+  const [cfg, setup, journal, state, forward, forwardC, forwardD] = res.map((r) => (r.status === "fulfilled" ? r.value.data : null));
   if (cfg) app.config = { ...E.DEFAULT_CONFIG, ...cfg };
   if (setup) app.setup = setup;
   if (journal) app.journal = journal;
   if (state) app.server = state;
   if (forward) app.forward = forward;
-  if (forwardB) app.forwardB = forwardB;
   if (forwardC) app.forwardC = forwardC;
+  if (forwardD) app.forwardD = forwardD;
   const failed = res.filter((r) => r.status === "rejected");
   if (failed.length) console.warn("Gagal memuat:", failed.map((f) => f.reason.message));
 }
@@ -454,6 +472,7 @@ function setSim(v) {
   evaluate();
   renderPantau();
   drawChart();
+  refreshMarket(); // versi lain bisa punya posisi yang lebih lama, jadi perlu candle lebih banyak
 }
 
 function renderCompare() {
@@ -461,9 +480,9 @@ function renderCompare() {
     const s = E.journalStats(f?.journal || [], f?.config || app.config);
     return [s.count, s.count ? Math.round(s.winRate * 100) + "%" : "–", E.fmtIdr(s.totalIdr) || "0", Math.round(s.balanceIdr / 1000) + "rb"];
   };
-  const a = col(app.forward), b = col(app.forwardB), c = col(app.forwardC);
-  $("#compare").innerHTML = `<table class="cmp"><tr><th></th><th>Versi A</th><th>Versi B</th><th>Versi C</th></tr>${["Trade", "Win rate", "P/L", "Saldo"]
-    .map((n, i) => `<tr><td>${n}</td><td>${a[i]}</td><td>${b[i]}</td><td>${c[i]}</td></tr>`).join("")}</table>`;
+  const cols = [app.forward, app.forwardC, app.forwardD].map(col);
+  $("#compare").innerHTML = `<table class="cmp"><tr><th></th><th>A</th><th>C</th><th>D</th></tr>${["Trade", "Win rate", "P/L", "Saldo"]
+    .map((n, i) => `<tr><td>${n}</td>${cols.map((c) => `<td>${c[i]}</td>`).join("")}</tr>`).join("")}</table>`;
 }
 
 function renderJournal() {
@@ -472,7 +491,7 @@ function renderJournal() {
   const sim = app.journalView !== "manual", f = simNow();
   document.querySelectorAll("#jrSeg button").forEach((b) => b.classList.toggle("on", b.dataset.jr === app.journalView));
   $("#btnAddTrade").classList.toggle("hidden", sim);
-  $("#jrInfo").textContent = sim ? { a: "Versi A: metode awal. ", b: "Versi B: sama dengan A, tetapi libur saat pasar menyamping (ADX 25 ke bawah). ", c: "Versi C: setup disusun Claude dari membaca chart. " }[app.simView] + (f?.start ? `Berjalan sejak ${f.start}, ${f.days} hari, modal simulasi. ${f.active ? "Berjalan otomatis." : "Selesai."}` : "Mulai saat setup pertama terbit pagi hari.") : "Trade yang dicatat dari setup manual.";
+  $("#jrInfo").textContent = sim ? { a: "Versi A: metode awal. ", c: "Versi C: setup disusun Claude dari membaca chart. ", d: "Versi D: entry dan SL sama dengan A, TP mengikuti support/resistance harian, dan libur saat pasar menyamping (ADX 25 ke bawah). " }[app.simView] + (f?.start ? `Berjalan sejak ${f.start}, ${f.days} hari, modal simulasi. ${f.active ? "Berjalan otomatis." : "Selesai."}` : "Mulai saat setup pertama terbit pagi hari.") : "Trade yang dicatat dari setup manual.";
   $("#stats").innerHTML = `
     <div class="stat"><span>Saldo</span><b>${Math.round(st.balanceIdr / 1000).toLocaleString("id-ID")}rb</b></div>
     <div class="stat"><span>Total P/L</span><b class="${st.totalIdr >= 0 ? "pos" : "neg"}">${E.fmtIdr(st.totalIdr)}</b></div>
