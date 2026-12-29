@@ -26,3 +26,35 @@ Delapan aturan tren umum (tembus 20/55 hari, rata-rata 50/100/200, silang 20/100
 BTC 2024–2026: +52% (turun 29%) dibanding +16% (turun 65%).
 
 Batasan: hanya ±6 tahun data dan aset yang selamat, pajak tidak dihitung, tahun 2022 (−31%) dan 2026 (−7%) tetap rugi. Belum diuji berjalan. Kode: `scripts/backtest-tren.py`.
+
+# Uji versi D: TP dari support/resistance harian (29 Des 2026)
+
+**Kesimpulan: menjanjikan, tetapi belum terbukti. Aturan levelnya dipilih setelah melihat hasil, jadi angkanya cenderung terlalu bagus.**
+
+Data: ETHUSDT Futures 15M dari arsip Binance. Biaya sama seperti uji di atas. Posisi diikuti sampai SL atau TP, paling lama 180 hari. Versi B di sini memakai ADX di atas 25.
+
+| Periode | Versi | Trade | Win rate | Total | Kalah beruntun | Turun terdalam |
+|---|---|---|---|---|---|---|
+| Jul 2020 – 2023 | B | 174 | 37,4% | −13,1R | 12 | 21,0R |
+| | D | 72 | 26,4% | +13,4R | 9 | 12,1R |
+| 2024 – 19 Des 2026 | B | 163 | 41,1% | +1,5R | 6 | 14,3R |
+| | D | 84 | 26,2% | +30,8R | 11 | 12,7R |
+
+- Hasil D bertumpu pada sedikit trade besar. Tanpa 3 trade terbaik: −5,8R (2020–2023) dan +0,5R (2024–2026). Nilai t 0,71 dan 1,21, jadi belum bisa dibedakan dari kebetulan.
+- Dengan funding, D menjadi +9,5R dan +29,8R.
+- Satu short dari 12 Mei 2022 tidak menyentuh SL atau TP dalam 180 hari dan tidak ikut dihitung. Selama itu D tidak membuka trade lain.
+
+Delapan variasi yang dicoba (total R untuk D):
+
+| Aturan | 2020–2023 | 2024–2026 |
+|---|---|---|
+| Rancangan pertama: puncak 3 hari, 180 hari ke belakang | +0,4 | −11,5 |
+| Puncak 5 hari | +3,9 | −7,3 |
+| Puncak 10 hari | +0,7 | −1,8 |
+| 90 hari ke belakang | +7,3 | +16,3 |
+| **Puncak 10 hari, 90 hari ke belakang (dipakai)** | **+13,4** | **+30,8** |
+| Rasio minimal 1:1,3 | −6,2 | −19,4 |
+| Penggabungan level 1 ATR | +0,4 | −11,5 |
+| Level yang terlalu dekat dilompati, bukan dilewati | −8,8 | +11,8 |
+
+Kode: `assets/versid.js`, `scripts/backtest-d.mjs`.
