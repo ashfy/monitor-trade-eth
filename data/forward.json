@@ -58,5 +58,23 @@
     "updatedAt": "2026-12-29T00:00:01.244Z",
     "note": "Simulasi versi A · tren 4H naik · ADX 20,7"
   },
-  "journal": []
+  "journal": [
+    {
+      "id": "2026-12-29-B",
+      "date": "2026-12-29",
+      "side": "long",
+      "setup": "Long breakout",
+      "entry": 1584.21,
+      "sl": 1544.48,
+      "tp": 1648.27,
+      "exit": 1544.48,
+      "qty": 0.0754,
+      "result": "sl",
+      "pnlIdr": -51969,
+      "openedAt": "2026-12-29T03:45:00.000Z",
+      "closedAt": "2026-12-29T08:00:00.000Z",
+      "source": "simulasi (binance-futures)",
+      "note": ""
+    }
+  ]
 }
