@@ -1,7 +1,8 @@
 // Versi E: ikut tren harian di 4 koin, dicek sekali sehari pukul 21.00 WIB. Tanpa TP, SL mengikuti harga.
 // Fungsi murni, tanpa jaringan. Aturan lengkap di VERSI-E.md.
 import { adx } from "./autosetup.js";
-import { fmtNum, fmtIdr, fmtWIB, journalStats, CANDLE_MS } from "./engine.js";
+import { fmtNum, fmtIdr, journalStats, CANDLE_MS } from "./engine.js";
+import { pesanCekE, pesanTutupE, pesanInfo, rekap as teksRekap, esc } from "./pesan.js";
 
 const D = 864e5, HOUR = 36e5, CEK = 14 * HOUR; // 21.00 WIB = 14.00 UTC
 const cekTerakhir = (now) => Math.floor((now - CEK) / D) * D + CEK;
@@ -88,7 +89,7 @@ export function stepE(old, data, now, source = "") {
   };
 
   for (const at of cekTertunda(old, now)) {
-    const baru = !fwd.start, baris = [];
+    const baru = !fwd.start, baris = [], rinci = []; // baris: teks untuk web, rinci: isi pesan Telegram
     fwd.start ||= tanggal(at);
     const hari = Math.round((Date.parse(tanggal(at)) - Date.parse(fwd.start)) / D) + 1;
     for (const symbol of config.symbols) {
@@ -102,14 +103,16 @@ export function stepE(old, data, now, source = "") {
         else if (p.side !== side) { tutup({ ...p, exit: c.c, closedAt: c.t }, "tren"); teks = "tren berbalik, posisi ditutup. "; p = null; }
         else fwd.positions = fwd.positions.map((q) => (q.symbol === symbol ? p : q));
       }
-      if (p) { baris.push(`${n}: tetap ${side}, SL sekarang ${fmtNum(p.stop)} (berjalan ${fmtIdr(hasil(p, c.c, config)) || "0"})`); continue; }
+      if (p) { baris.push(`${n}: tetap ${side}, SL sekarang ${fmtNum(p.stop)} (berjalan ${fmtIdr(hasil(p, c.c, config)) || "0"})`); rinci.push({ symbol, aksi: "tetap", side, entry: p.entry, sl: p.stop, pnl: Math.round(hasil(p, c.c, config)) }); continue; }
       const alasan = hari > fwd.days ? "masa uji sudah selesai" : journalStats(fwd.journal, config).balanceIdr < config.riskIdr ? "modal simulasi habis" : libur(s, rules);
-      if (alasan) { baris.push(`${n}: ${teks}libur, ${alasan}`); continue; }
+      if (alasan) { baris.push(`${n}: ${teks}libur, ${alasan}`); rinci.push({ symbol, aksi: "libur", alasan, berbalik: !!teks }); continue; }
       const jarak = rules.slAtr * s.atr, sl = c.c - s.arah * jarak;
       fwd.positions.push({ symbol, side, entry: c.c, sl, jarak, stop: sl, best: c.c, last: c.c, funding: 0, openedAt: at, upto: at });
       baris.push(`${n}: ${teks}buka ${side} di ${fmtNum(c.c)}, SL ${fmtNum(sl)}`);
+      rinci.push({ symbol, aksi: "buka", side, entry: c.c, sl, berbalik: !!teks });
     }
     fwd.lastCheck = new Date(at).toISOString();
+    fwd.lastCek = { at, hari, days: fwd.days, baris: rinci };
     fwd.lastText = `${tag} Cek 21.00, ${tanggal(at)} (hari ${Math.min(hari, fwd.days)} dari ${fwd.days})\n${baris.join("\n")}${baru ? "\n\nTidak perlu pasang order. Semua dicatat otomatis." : ""}`;
   }
   // Di antara jam cek hanya SL yang dipantau. Kemajuan SL tidak disimpan supaya riwayat repo tidak penuh.
@@ -119,15 +122,14 @@ export function stepE(old, data, now, source = "") {
   }
 
   // Pesan disusun dari isi file, jadi yang gagal terkirim bisa dicoba lagi di putaran berikutnya.
-  const s = journalStats(fwd.journal, config), rekap = `Rekap: ${s.count} trade, ${s.wins} menang, ${s.losses} kalah, P/L ${fmtIdr(s.totalIdr) || "0"}, saldo ${Math.round(s.balanceIdr / 1000)}rb`;
-  for (const j of fwd.journal) if (now - Date.parse(j.closedAt) < 2 * D)
-    messages.push({ key: `simE|${j.id}|tutup`, text: `${tag} ${fmtWIB(Date.parse(j.closedAt), true)} WIB\n${j.setup.split(" ")[0]} ${j.side} ditutup di ${fmtNum(j.exit)} (${j.result === "sl" ? "SL kena" : "tren berbalik"}), P/L ≈ ${fmtIdr(j.pnlIdr) || "0"}\n${rekap}` });
-  if (fwd.lastText) messages.push({ key: `simE|${fwd.lastCheck}|cek`, text: fwd.lastText });
+  const s = journalStats(fwd.journal, config), rekap = teksRekap(fwd.journal, config);
+  for (const j of fwd.journal) if (now - Date.parse(j.closedAt) < 2 * D) messages.push({ key: `simE|${j.id}|tutup`, ...pesanTutupE(j, rekap) });
+  if (fwd.lastText) messages.push({ key: `simE|${fwd.lastCheck}|cek`, ...(fwd.lastCek ? pesanCekE(fwd.lastCek) : { text: esc(fwd.lastText), chart: null }) });
   const lewat = fwd.start && Date.parse(fwd.lastCheck) >= Date.parse(`${fwd.start}T14:00:00Z`) + fwd.days * D;
   if (!fwd.positions.length && (lewat || s.balanceIdr < config.riskIdr)) {
     fwd.active = false;
     fwd.endedAt = new Date(now).toISOString();
-    messages.push({ key: "simE|selesai", text: `${tag} Forward test selesai.\n${rekap}` });
+    messages.push({ key: "simE|selesai", ...pesanInfo("E", "Simulasi selesai", `\n${rekap}`, "🏁") });
     return { fwd, messages, status: "selesai" };
   }
   return { fwd, messages, status: fwd.start ? `${fwd.positions.length} posisi terbuka` : "menunggu 21.00 WIB" };

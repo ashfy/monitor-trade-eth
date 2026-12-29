@@ -69,7 +69,7 @@ test("versi B: libur saat ADX di bawah batas, sama dengan A saat di atas", () =>
   assert.ok(a.setups.length > 0 && a.adx > 0);
   const off = v(a.adx + 1), on = v(a.adx - 1);
   assert.equal(off.fwd.setup.setups.length, 0);
-  assert.match(off.messages[0].text, /versi B[^]*libur/);
+  assert.match(off.messages[0].text, /Versi B[^]*libur/);
   assert.deepEqual(on.fwd.setup.setups, a.setups);
   assert.ok(on.messages.every((m) => m.key.startsWith("simB|")));
 });
@@ -87,7 +87,7 @@ test("versi C: setup Claude diperiksa, dikunci, dan hanya trigger sesudah terbit
   const r = stepForward(f, c, now, "", "C", good);
   assert.equal(r.fwd.setup.activeFrom, "2026-12-30T00:15:00.000Z");
   assert.equal(r.fwd.start, "2026-12-30");
-  assert.match(r.messages[0].text, /versi C[^]*Puncak 4H/);
+  assert.match(r.messages[0].text, /Versi C[^]*Puncak 4H/);
   const later = stepForward(r.fwd, upTo(now + 6e5), now + 6e5, "", "C", { ...good, setups: [] });
   assert.deepEqual(later.fwd.setup.setups, good.setups, "setup terkunci");
   assert.equal(stepForward(f, c, now, "", "C", { ...good, setups: [] }).fwd.setup.setups.length, 0);
