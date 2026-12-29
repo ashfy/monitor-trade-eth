@@ -1,7 +1,7 @@
 {
   "active": true,
   "days": 30,
-  "start": null,
+  "start": "2026-12-29",
   "rules": {
     "emaDays": 20,
     "adxMin": 25,
@@ -9,14 +9,51 @@
     "slAtr": 2
   },
   "config": {
-    "symbols": ["ETHUSDT", "BTCUSDT", "BNBUSDT", "SOLUSDT"],
+    "symbols": [
+      "ETHUSDT",
+      "BTCUSDT",
+      "BNBUSDT",
+      "SOLUSDT"
+    ],
     "startingBalanceIdr": 500000,
     "riskIdr": 25000,
     "idrPerUsd": 16700,
     "feeRate": 0.0005,
     "slipRate": 0.0002
   },
-  "lastCheck": null,
+  "lastCheck": "2026-12-29T14:00:00.000Z",
   "positions": [],
-  "journal": []
+  "journal": [],
+  "lastCek": {
+    "at": 1798552800000,
+    "hari": 1,
+    "days": 30,
+    "baris": [
+      {
+        "symbol": "ETHUSDT",
+        "aksi": "libur",
+        "alasan": "tren belum cukup kuat (ADX 17,9)",
+        "berbalik": false
+      },
+      {
+        "symbol": "BTCUSDT",
+        "aksi": "libur",
+        "alasan": "tren belum cukup kuat (ADX 23,6)",
+        "berbalik": false
+      },
+      {
+        "symbol": "BNBUSDT",
+        "aksi": "libur",
+        "alasan": "tren belum cukup kuat (ADX 18,2)",
+        "berbalik": false
+      },
+      {
+        "symbol": "SOLUSDT",
+        "aksi": "libur",
+        "alasan": "tren belum cukup kuat (ADX 16,0)",
+        "berbalik": false
+      }
+    ]
+  },
+  "lastText": "[SIMULASI versi E] Cek 21.00, 2026-12-29 (hari 1 dari 30)\nETH: libur, tren belum cukup kuat (ADX 17,9)\nBTC: libur, tren belum cukup kuat (ADX 23,6)\nBNB: libur, tren belum cukup kuat (ADX 18,2)\nSOL: libur, tren belum cukup kuat (ADX 16,0)\n\nTidak perlu pasang order. Semua dicatat otomatis."
 }
