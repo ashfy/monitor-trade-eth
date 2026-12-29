@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Monitor setup trade ETH/USDT futures: chart, trigger otomatis, jurnal, notifikasi Telegram",
   "scripts": {
-    "test": "node --test tests/engine.test.mjs tests/forward.test.mjs tests/versid.test.mjs tests/versie.test.mjs",
+    "test": "node --test tests/engine.test.mjs tests/forward.test.mjs tests/versid.test.mjs tests/versie.test.mjs tests/pesan.test.mjs",
     "monitor": "node scripts/monitor.mjs"
   },
   "engines": { "node": ">=20" }

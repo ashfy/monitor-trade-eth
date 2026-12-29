@@ -10,6 +10,8 @@ App ini **hanya memantau dan mencatat**. Order tetap dipasang sendiri di Binance
 index.html              Web app (GitHub Pages)
 assets/engine.js        Mesin aturan trade (dipakai web app dan monitor)
 assets/app.js           Logika web app
+assets/pesan.js         Teks dan susunan gambar notifikasi Telegram
+assets/gambar.js        Menggambar chart jadi PNG (huruf dari huruf.js)
 assets/style.css        Tampilan
 supabase/               Monitor server: Edge Function + jadwal pg_cron tiap menit
 scripts/monitor.mjs     Monitor cadangan, dijalankan manual lewat GitHub Actions

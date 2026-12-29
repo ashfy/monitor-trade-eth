@@ -1,12 +1,12 @@
 // Monitor trade di Supabase Edge Function, dipanggil pg_cron tiap menit.
 // Setup, aturan, dan jurnal tetap di repo GitHub. Catatan notifikasi terkirim ada di tabel database.
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import {
-  evaluateDay, describeEvent, fmtWIB, fmtIdr, fmtUsd, CANDLE_MS, DEFAULT_CONFIG,
-} from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/engine.js";
-import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/forward.js";
-import { buildMarket } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@d64ce6565ce233e965a4029c6980c92065cc0d5e/assets/versic.js";
-import { stepE, kebutuhan } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@317721fbd5255640d2c42addc27eda3dea4d8cf2/assets/versie.js";
+import { evaluateDay, describeEvent, fmtIdr, fmtUsd, CANDLE_MS, DEFAULT_CONFIG } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@61319c47058bf4853290667526927689f64fa872/assets/engine.js";
+import { stepForward, historyStart } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@61319c47058bf4853290667526927689f64fa872/assets/forward.js";
+import { buildMarket } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@61319c47058bf4853290667526927689f64fa872/assets/versic.js";
+import { stepE, kebutuhan } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@61319c47058bf4853290667526927689f64fa872/assets/versie.js";
+import { pesanSetup, pesanKejadian, pesanInfo, candleTutup, polos, MAKS } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@61319c47058bf4853290667526927689f64fa872/assets/pesan.js";
+import { gambar } from "https://cdn.jsdelivr.net/gh/ashfy/monitor-trade-eth@61319c47058bf4853290667526927689f64fa872/assets/gambar.js";
 
 const REPO = "ashfy/monitor-trade-eth";
 const env = (k: string) => Deno.env.get(k) || "";
@@ -60,22 +60,51 @@ async function fetchCandles(symbol: string, start: number, sources = SOURCES, in
   throw new Error("Data harga gagal: " + errors.join(" | "));
 }
 
-async function telegram(text: string) {
-  const r = await fetch(`https://api.telegram.org/bot${env("TELEGRAM_BOT_TOKEN")}/sendMessage`, {
+async function tg(method: string, body: FormData | Record<string, unknown>) {
+  const form = body instanceof FormData;
+  const r = await fetch(`https://api.telegram.org/bot${env("TELEGRAM_BOT_TOKEN")}/${method}`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ chat_id: env("TELEGRAM_CHAT_ID"), text }),
-    signal: AbortSignal.timeout(10000),
+    ...(form ? {} : { headers: { "content-type": "application/json" } }),
+    body: form ? body : JSON.stringify(body),
+    signal: AbortSignal.timeout(form ? 20000 : 10000),
   });
-  if (!r.ok) throw new Error(`Telegram: HTTP ${r.status}`);
+  if (!r.ok) throw new Error(`Telegram: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
+}
+async function telegram(text: string) {
+  const chat_id = env("TELEGRAM_CHAT_ID");
+  try {
+    await tg("sendMessage", { chat_id, text, parse_mode: "HTML", link_preview_options: { is_disabled: true } });
+  } catch (e) {
+    if (!(e as Error).message.includes("HTTP 400")) throw e;
+    await tg("sendMessage", { chat_id, text: polos(text) }); // format ditolak: kirim teks biasa
+  }
+}
+// Kirim dengan gambar. Kalau gambarnya gagal, teksnya tetap dikirim supaya kabar tidak hilang.
+async function kirim({ text, chart }: { text: string; chart?: any }) {
+  if (chart) {
+    try {
+      const now = Date.now();
+      const candles = await Promise.all(chart.panel.map(async (p: any) =>
+        candleTutup((await fetchCandles(p.symbol, p.from, SOURCES, p.interval)).candles, p.interval, now)));
+      const muat = polos(text).length <= MAKS, form = new FormData();
+      form.set("chat_id", env("TELEGRAM_CHAT_ID"));
+      form.set("photo", new Blob([await gambar(chart, candles)], { type: "image/png" }), "chart.png");
+      if (muat) { form.set("caption", text); form.set("parse_mode", "HTML"); }
+      await tg("sendPhoto", form);
+      if (muat) return;
+    } catch (e) {
+      console.error("Gambar gagal: " + (e as Error).message);
+    }
+  }
+  await telegram(text);
 }
 
 // Kirim sekali saja per kunci. Dicatat setelah berhasil, jadi yang gagal dicoba lagi menit berikutnya.
-async function notifyOnce(key: string, text: string) {
+async function notifyOnce(key: string, pesan: { text: string; chart?: any }) {
   const { data, error } = await db.from("sent_events").select("key").eq("key", key).maybeSingle();
   if (error) throw new Error("Database: " + error.message);
   if (data) return;
-  await telegram(text);
+  await kirim(pesan);
   const ins = await db.from("sent_events").insert({ key });
   if (ins.error) throw new Error("Database: " + ins.error.message);
 }
@@ -115,10 +144,10 @@ async function runForward(file: string, version: string) {
   const out = stepForward(fwd, candles, now, source, version, external, daily);
   // Simpan dulu baru kirim pesan. Pesan yang gagal dicoba lagi menit berikutnya.
   if (JSON.stringify(out.fwd) !== JSON.stringify(fwd)) {
-    if (!out.fwd.active) for (const m of out.messages) await notifyOnce(m.key, m.text);
+    if (!out.fwd.active) for (const m of out.messages) await notifyOnce(m.key, m);
     await ghWrite(file, out.fwd, sha, `simulasi ${version}: ${out.status}`);
   }
-  for (const m of out.messages) await notifyOnce(m.key, m.text);
+  for (const m of out.messages) await notifyOnce(m.key, m);
   return `${out.status} (${source})`;
 }
 
@@ -146,10 +175,10 @@ async function runE() {
   const out = stepE(fwd, data, now, SOURCES[0][0]);
   // Simpan dulu baru kirim pesan. Pesan yang gagal dicoba lagi di putaran berikutnya.
   if (JSON.stringify(out.fwd) !== JSON.stringify(fwd)) {
-    if (!out.fwd.active) for (const m of out.messages) await notifyOnce(m.key, m.text);
+    if (!out.fwd.active) for (const m of out.messages) await notifyOnce(m.key, m);
     await ghWrite("forward-e.json", out.fwd, sha, `simulasi E: ${out.status}`);
   }
-  for (const m of out.messages) await notifyOnce(m.key, m.text);
+  for (const m of out.messages) await notifyOnce(m.key, m);
   return out.status;
 }
 
@@ -169,13 +198,13 @@ async function run() {
   for (const e of result.events) {
     await notifyOnce(
       `${setupKey}|${e.type}:${e.setupId}:${e.t}`,
-      `ETH ${setup.date} · ${fmtWIB(e.t)} WIB\n${describeEvent(e, setup)}\n(data: ${source})`,
+      pesanKejadian(e, setup, null, config, result.trade, `Data: ${source}`),
     );
   }
   if (result.status === "tidak_ada_trade") {
     await notifyOnce(
       `${setupKey}|no-trade`,
-      `ETH ${setup.date}: lewat batas ${setup.cutoffHourWIB ?? config.cutoffHourWIB}.00 WIB tanpa trade.`,
+      pesanInfo(null, "Tidak ada trade", `Sudah lewat pukul ${setup.cutoffHourWIB ?? config.cutoffHourWIB}.00 WIB tanpa setup yang terpicu.`, "⚪"),
     );
   }
 
@@ -197,7 +226,7 @@ async function run() {
     }
     await notifyOnce(
       `${setupKey}|jurnal:${id}`,
-      `Jurnal diperbarui: ${id} ${t.result.toUpperCase()} ${fmtIdr(t.pnlIdr)} (entry ${fmtUsd(t.entry)}, exit ${fmtUsd(t.exit)})`,
+      pesanInfo(null, "Jurnal diperbarui", `${id}: ${t.result.toUpperCase()} ${fmtIdr(t.pnlIdr)}`, "📒"),
     );
   }
 
@@ -218,6 +247,13 @@ async function run() {
 Deno.serve(async (req: Request) => {
   const { data: s } = await db.from("app_secrets").select("value").eq("name", "cron").maybeSingle();
   if (!s || req.headers.get("x-cron-secret") !== s.value) return new Response("Ditolak", { status: 401 });
+  // Contoh tampilan: kirim ulang setup versi A yang sedang berlaku, tanpa mengubah catatan apa pun.
+  if (new URL(req.url).searchParams.get("test") === "pesan") {
+    const { data: f } = await ghRead("forward.json"), hari = Math.round((Date.parse(f.setup.date) - Date.parse(f.start)) / 864e5) + 1;
+    const m = pesanSetup(f, f.setup, hari, "A");
+    await kirim({ ...m, text: `🧪 Contoh tampilan baru\n\n${m.text}` });
+    return Response.json({ ok: true });
+  }
   let ok = true;
   let status: string;
   try {
