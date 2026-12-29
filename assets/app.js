@@ -1,4 +1,5 @@
-import * as E from "./engine.js?v=4";
+import * as E from "./engine.js?v=5";
+import { maju, hasil, koin } from "./versie.js?v=5";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -66,12 +67,12 @@ const SOURCES = [
   { name: "Binance Spot", url: (i, l, s) => `https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${i}&limit=${l}` },
 ];
 let sourceIdx = 0;
-async function klines(interval, limit, endTime) {
+async function klines(interval, limit, endTime, symbol) {
   let err;
   for (let k = 0; k < SOURCES.length; k++) {
     const idx = (sourceIdx + k) % SOURCES.length;
     try {
-      const r = await fetch(SOURCES[idx].url(interval, limit, app.config.symbol || "ETHUSDT") + (endTime ? `&endTime=${endTime}` : ""));
+      const r = await fetch(SOURCES[idx].url(interval, limit, symbol || app.config.symbol || "ETHUSDT") + (endTime ? `&endTime=${endTime}` : ""));
       if (!r.ok) throw new Error("HTTP " + r.status);
       const rows = await r.json();
       sourceIdx = idx;
@@ -109,6 +110,8 @@ const app = {
   forward: null,
   forwardC: null,
   forwardD: null,
+  forwardE: null,
+  liveE: {}, // posisi versi E yang dihitung sampai candle terakhir
   simView: "a", // versi simulasi yang ditampilkan
   journalView: "a",
   server: {},
@@ -122,9 +125,10 @@ const app = {
 const activeSetup = () => {
   if (app.previewSetup) return app.previewSetup;
   if (app.setup?.setups?.length && app.setup.date >= todayWIB()) return app.setup;
+  if (app.simView === "e") return { date: todayWIB(), auto: true, versiE: true, setups: [] };
   return simNow()?.setup || app.setup;
 };
-const simNow = () => ({ a: app.forward, c: app.forwardC, d: app.forwardD })[app.simView];
+const simNow = () => ({ a: app.forward, c: app.forwardC, d: app.forwardD, e: app.forwardE })[app.simView];
 const journalNow = () => (app.journalView === "manual" ? app.journal : simNow()?.journal || []);
 
 // ---------- Chart ----------
@@ -174,6 +178,11 @@ function drawChart(fit = false) {
     }
     const entry = r?.trade?.entry ?? r?.pending?.entry;
     if (entry) add(entry, "#4c8dff", 0, "Entry", 2);
+    const pe = doc.versiE && (app.liveE.ETHUSDT || app.forwardE?.positions.find((p) => p.symbol === "ETHUSDT"));
+    if (pe) {
+      add(pe.entry, "#4c8dff", 0, "Entry", 2);
+      add(pe.stop, "#ef5350", 2, "SL");
+    }
   }
   // Penanda kejadian
   const step = { "15m": 900, "1h": 3600, "4h": 14400 }[app.tf];
@@ -195,6 +204,43 @@ function drawChart(fit = false) {
     .sort((a, b) => a.time - b.time);
   series.setMarkers(marks);
   if (fit) chart.timeScale().fitContent();
+}
+
+// ---------- Versi E: posisi 4 koin ----------
+async function refreshE() {
+  const live = {};
+  await Promise.all((app.forwardE?.positions || []).map(async (p) => {
+    try {
+      const n = Math.ceil((Date.now() - p.upto) / E.CANDLE_MS) + 1;
+      const rows = await klines("15m", Math.min(1000, Math.max(2, n)), 0, p.symbol);
+      const until = Math.floor(Date.now() / E.CANDLE_MS) * E.CANDLE_MS;
+      live[p.symbol] = { ...maju(p, rows, [], until), last: rows.at(-1).c };
+    } catch (e) {
+      console.warn(p.symbol, e);
+    }
+  }));
+  app.liveE = live;
+}
+function renderE() {
+  const f = app.forwardE, ps = f?.positions || [];
+  const pill = $("#statusPill"), judul = !f?.start ? "Menunggu cek 21.00" : ps.length ? `${ps.length} posisi terbuka` : "Tidak ada posisi";
+  pill.className = "pill " + (ps.length ? "terbuka" : "menunggu");
+  pill.textContent = `Simulasi E · ${judul}`;
+  const rows = ps.map((p) => ({ p, q: app.liveE[p.symbol] || p }));
+  const total = rows.reduce((a, { p, q }) => a + hasil(q, q.exit ?? q.last ?? p.entry, f.config), 0);
+  $("#statusCard").innerHTML = `<div class="status-big">${judul}</div>${ps.length ? `<p class="small muted">P/L berjalan semua koin: <b class="${total >= 0 ? "pos" : "neg"}">${E.fmtIdr(total) || "0"}</b></p>` : ""}
+    <p class="small muted">ETH, BTC, BNB, dan SOL dicek sekali sehari pukul 21.00 WIB. Tanpa TP, SL mengikuti harga. Chart di atas menampilkan ETH.</p>`;
+  $("#setupList").innerHTML = (f?.config.symbols || []).map((s) => {
+    const r = rows.find((x) => x.p.symbol === s);
+    if (!r) return `<div class="setup-item"><div><b>${koin(s)}</b><div class="lv">tidak ada posisi</div></div><span class="chip">libur</span></div>`;
+    const v = hasil(r.q, r.q.exit ?? r.q.last ?? r.p.entry, f.config);
+    return `<div class="setup-item"><div><b>${koin(s)}</b> <span class="muted small">${r.p.side}</span>
+      <div class="lv">entry ${E.fmtNum(r.p.entry)} · SL ${E.fmtNum(r.q.stop)}${r.q.last ? ` · harga ${E.fmtNum(r.q.last)}` : ""}</div></div>
+      <span class="chip ${r.q.exit !== undefined ? "sl" : "terbuka"}">${r.q.exit !== undefined ? "SL kena" : E.fmtIdr(v) || "0"}</span></div>`;
+  }).join("");
+  $("#timeline").innerHTML = f?.lastText ? f.lastText.split("\n").slice(0, 5).map((x) => `<li>${esc(x.replace("[SIMULASI versi E] ", ""))}</li>`).join("") : `<li>Belum ada kejadian.</li>`;
+  $("#serverInfo").textContent = "P/L berjalan dihitung di browser ini, tanpa funding sejak cek terakhir. Catatan resmi ada di tab Jurnal.";
+  $("#lineSeg").innerHTML = "";
 }
 
 // ---------- Evaluasi & tampilan Pantau ----------
@@ -233,6 +279,7 @@ function evaluate() {
 
 function renderPantau() {
   const doc = activeSetup();
+  if (doc?.versiE) return renderE();
   const r = app.result;
   const last = app.c15.at(-1)?.c;
   const status = r ? r.status : "kosong";
@@ -331,6 +378,7 @@ async function refreshMarket(fit = false) {
     const need = Math.max(200, Math.ceil((Date.now() - from) / E.CANDLE_MS) + 2);
     app.c15 = await klines15(from, doc?.auto ? need : Math.min(1000, need));
     app.chartCandles = app.tf === "15m" ? app.c15.slice(-300) : await klines(app.tf, 300);
+    if (doc?.versiE) await refreshE();
     evaluate();
     renderPrice();
     renderPantau();
@@ -342,9 +390,9 @@ async function refreshMarket(fit = false) {
 }
 
 async function loadRepoData() {
-  const files = ["config", "setup", "journal", "state", "forward", "forward-c", "forward-d"];
+  const files = ["config", "setup", "journal", "state", "forward", "forward-c", "forward-d", "forward-e"];
   const res = await Promise.allSettled(files.map((f) => ghGet(`data/${f}.json`)));
-  const [cfg, setup, journal, state, forward, forwardC, forwardD] = res.map((r) => (r.status === "fulfilled" ? r.value.data : null));
+  const [cfg, setup, journal, state, forward, forwardC, forwardD, forwardE] = res.map((r) => (r.status === "fulfilled" ? r.value.data : null));
   if (cfg) app.config = { ...E.DEFAULT_CONFIG, ...cfg };
   if (setup) app.setup = setup;
   if (journal) app.journal = journal;
@@ -352,6 +400,7 @@ async function loadRepoData() {
   if (forward) app.forward = forward;
   if (forwardC) app.forwardC = forwardC;
   if (forwardD) app.forwardD = forwardD;
+  if (forwardE) app.forwardE = forwardE;
   const failed = res.filter((r) => r.status === "rejected");
   if (failed.length) console.warn("Gagal memuat:", failed.map((f) => f.reason.message));
 }
@@ -480,8 +529,8 @@ function renderCompare() {
     const s = E.journalStats(f?.journal || [], f?.config || app.config);
     return [s.count, s.count ? Math.round(s.winRate * 100) + "%" : "–", E.fmtIdr(s.totalIdr) || "0", Math.round(s.balanceIdr / 1000) + "rb"];
   };
-  const cols = [app.forward, app.forwardC, app.forwardD].map(col);
-  $("#compare").innerHTML = `<table class="cmp"><tr><th></th><th>A</th><th>C</th><th>D</th></tr>${["Trade", "Win rate", "P/L", "Saldo"]
+  const cols = [app.forward, app.forwardC, app.forwardD, app.forwardE].map(col);
+  $("#compare").innerHTML = `<table class="cmp"><tr><th></th><th>A</th><th>C</th><th>D</th><th>E</th></tr>${["Trade", "Win rate", "P/L", "Saldo"]
     .map((n, i) => `<tr><td>${n}</td>${cols.map((c) => `<td>${c[i]}</td>`).join("")}</tr>`).join("")}</table>`;
 }
 
@@ -491,7 +540,7 @@ function renderJournal() {
   const sim = app.journalView !== "manual", f = simNow();
   document.querySelectorAll("#jrSeg button").forEach((b) => b.classList.toggle("on", b.dataset.jr === app.journalView));
   $("#btnAddTrade").classList.toggle("hidden", sim);
-  $("#jrInfo").textContent = sim ? { a: "Versi A: metode awal. ", c: "Versi C: setup disusun Claude dari membaca chart. ", d: "Versi D: entry dan SL sama dengan A, TP mengikuti support/resistance harian, dan libur saat pasar menyamping (ADX 25 ke bawah). " }[app.simView] + (f?.start ? `Berjalan sejak ${f.start}, ${f.days} hari, modal simulasi. ${f.active ? "Berjalan otomatis." : "Selesai."}` : "Mulai saat setup pertama terbit pagi hari.") : "Trade yang dicatat dari setup manual.";
+  $("#jrInfo").textContent = sim ? { a: "Versi A: metode awal. ", c: "Versi C: setup disusun Claude dari membaca chart. ", d: "Versi D: entry dan SL sama dengan A, TP mengikuti support/resistance harian, dan libur saat pasar menyamping (ADX 25 ke bawah). ", e: "Versi E: ikut tren harian di ETH, BTC, BNB, dan SOL, tanpa TP. Risiko 25rb per trade, setengah dari versi lain. " }[app.simView] + (f?.start ? `Berjalan sejak ${f.start}, ${f.days} hari, modal simulasi. ${f.active ? "Berjalan otomatis." : "Selesai."}` : "Mulai saat setup pertama terbit pagi hari.") : "Trade yang dicatat dari setup manual.";
   $("#stats").innerHTML = `
     <div class="stat"><span>Saldo</span><b>${Math.round(st.balanceIdr / 1000).toLocaleString("id-ID")}rb</b></div>
     <div class="stat"><span>Total P/L</span><b class="${st.totalIdr >= 0 ? "pos" : "neg"}">${E.fmtIdr(st.totalIdr)}</b></div>
@@ -503,7 +552,7 @@ function renderJournal() {
         .map(
           (j) => `<div class="trade">
       <div><b>${esc(j.date)}</b> · ${j.side === "short" ? "Short" : "Long"} · ${esc(j.setup || "")}
-        <div class="meta">${j.entry ? `entry ${E.fmtNum(j.entry)}` : ""}${j.exit ? ` → ${E.fmtNum(j.exit)}` : ""} · ${j.result === "tp" ? "kena TP" : "kena SL"} · ${esc(j.source || "")}</div></div>
+        <div class="meta">${j.entry ? `entry ${E.fmtNum(j.entry)}` : ""}${j.exit ? ` → ${E.fmtNum(j.exit)}` : ""} · ${{ tp: "kena TP", sl: "kena SL", tren: "tren berbalik" }[j.result] || ""} · ${esc(j.source || "")}</div></div>
       <div><div class="p ${j.pnlIdr >= 0 ? "pos" : "neg"}">${E.fmtIdr(j.pnlIdr)}</div>${sim ? "" : `<button data-edit="${esc(j.id)}">ubah</button>`}</div>
       ${j.note ? `<div class="note">${esc(j.note)}</div>` : ""}</div>`
         )

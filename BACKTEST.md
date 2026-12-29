@@ -85,3 +85,96 @@ Total R, periode dan koin sama seperti tabel di atas. **Tidak dipakai:** jumlah 
 | 2R | +45,9 | +40,2 | +37,2 | +15,6 | +138,9 |
 | 3R | +34,1 | +53,1 | +38,8 | +22,9 | +148,9 |
 | 4R | +39,2 | +54,9 | +36,9 | +20,4 | +151,4 |
+
+# Uji versi E: trade harian (29 Des 2026)
+
+**Kesimpulan: tidak layak dipasang. Tidak ada aturan yang untung di kedua periode.**
+
+Entry 07.00–21.00 WIB dari chart 15 menit dan 1 jam, maksimal 1 trade per hari, posisi ditutup paksa 23.00 WIB. Data ETHUSDT Futures 15M arsip Binance. Fee 0,05% per sisi, slippage 0,02% saat SL dan tutup paksa, funding dihitung (Desember 2026 memakai perkiraan 0,01%). Aturan dipilih di Jul 2020 – 2023, lalu dicek di 2024 – 27 Des 2026.
+
+120 variasi dalam dua putaran. Putaran kedua dirancang setelah melihat hasil putaran pertama, termasuk periode cek.
+
+| | Variasi | Untung 2020–2023 | Untung 2024–2026 | Untung di keduanya |
+|---|---|---|---|---|
+| Putaran 1: pullback, tembus rentang pagi, tembusan gagal, RSI jenuh; SL 1–2,5 ATR 1 jam | 96 | 19 | 0 | 0 |
+| Putaran 2: SL 0,4–0,8 ATR harian, hanya searah tren kuat | 24 | 10 | 1 | 0 |
+
+| Aturan | 2020–2023 | 2024–2026 |
+|---|---|---|
+| Terbaik putaran 1: tembusan gagal + tren 4H, SL 1,5 ATR, 1:2,5 | +7,7R (223 trade) | −61,9R (206 trade) |
+| Terbaik putaran 2: tembusan gagal + ADX>25, SL 0,4 ATR harian, tutup malam | +22,5R (131 trade) | −10,2R (106 trade) |
+| Sering trade dan paling dekat impas: tembus rentang pagi + tren harian, SL 0,8 ATR harian, 1:1 | +4,5R (616 trade) | −2,6R (543 trade) |
+
+- Aturan terakhir di koin lain, 2024–2026: BTC −20,3R, BNB −8,6R, SOL −15,7R.
+- Putaran 1 memakan biaya sekitar 0,1R per trade. Dengan fee maker 0,02% untuk entry dan TP, tetap tidak ada yang untung di keduanya pada putaran 1, dan 2 dari 24 pada putaran 2 (tipis).
+- Sebagian variasi putaran 1 dicocokkan dengan `assets/engine.js`: 4.356 trade yang selesai lewat SL atau TP, semuanya sama.
+
+Kode: `scripts/backtest-e.mjs`.
+
+## Perbaikan kandidat versi E (29 Des 2026)
+
+**Kesimpulan: versi tutup malam tetap tidak untung. Versi menginap untung di ETH, tetapi gagal di lima koin baru.**
+
+Kandidat: tembus rentang 07.00–11.00 searah tren harian. 13 perubahan tunggal dan 4 gabungan dinilai dari ETH, BTC, BNB, dan SOL Jul 2020 – 2023. XRP, ADA, DOGE, LTC, dan LINK tidak dipakai memilih. Total R, 2020–2023 / 2024–2026:
+
+| Aturan | ETH | ETH, BTC, BNB, SOL | Lima koin baru |
+|---|---|---|---|
+| Awal: SL 0,8 ATR harian, 1:1, tutup 23.00 | +4,5 / −2,6 | −2,6 / −47,1 | −81,5 / −63,6 |
+| **Terpilih:** entry sampai 17.00, tembus 0,1 ATR lebih jauh, SL 0,5 ATR, 1:2, tutup 23.00 | +9,0 / −1,2 | +29,8 / −1,6 | −58,6 / −46,0 |
+| Menginap: entry sama, SL 0,8 ATR, tanpa TP, tutup 07.00 besok | +8,9 / +24,8 | +19,4 / +38,1 | −10,8 / −9,7 |
+
+- Versi menginap bukan yang terpilih. Ia menonjol setelah periode 2024–2026 dilihat, jadi angkanya cenderung terlalu bagus. Nilai t di ETH 0,72 dan 1,56. Tanpa 3 trade terbaik, ETH 2024–2026 menjadi +7,2R.
+- Kedua versi hasil perbaikan membuka sekitar 6 trade sebulan di ETH, bukan tiap hari.
+
+Kode: `scripts/refine-e.mjs`.
+
+## Trade tiap hari, 1:1, mengejar win rate (29 Des 2026)
+
+**Kesimpulan: tidak ada penentu arah yang win rate-nya cukup di atas 50% untuk menutup biaya.**
+
+Wajib masuk tiap hari pukul 07.00, 14.00, atau 21.00 WIB. SL 0,3 atau 0,6 ATR harian, TP sama jauh, ditutup paksa setelah 24 jam. 12 penentu arah × 3 jam × 2 SL = 72 kombinasi di ETH.
+
+- Untung di 2020–2023: 0. Untung di 2024–2026: 1. Untung di keduanya: 0.
+- Win rate tertinggi 2020–2023: 52,4% (lawan RSI 15 menit, 07.00, SL 0,3 ATR). Aturan yang sama di 2024–2026: 47,1%.
+- Regresi logistik dengan 14 ciri (gerak harga, tren, RSI, ADX, funding, BTC), dilatih ulang tiap tahun hanya dari data sebelumnya di 9 koin: win rate ETH 2022–2026 46–50%, rugi di keenam kombinasi jam dan SL.
+- TP didekatkan (07.00, tren harian, SL 0,6 ATR, 2024–2026): win rate naik dari 48,6% (1:1) ke 88,6% (TP 0,1 × SL), hasilnya tetap −15,9R sampai −41,3R.
+
+Kode: `scripts/harian-e.mjs`.
+
+## Menyaring hari untuk aturan 21.00 (29 Des 2026)
+
+**Kesimpulan: di ETH kira-kira impas, belum bisa dibedakan dari membuang hari secara acak.**
+
+Dasar: masuk 21.00 WIB searah tren harian (EMA20), SL 0,6 ATR harian, 1:1, paling lama 24 jam. 16 saringan tunggal, 6 gabungan, dan 1 variasi TP 1:2 dinilai dari ETH, BTC, BNB, SOL Jul 2020 – 2023. Terpilih: ADX 4 jam di atas 25 dan funding tidak ramai ke arah yang sama (funding searah posisi di bawah 0,015% per 8 jam).
+
+| | 2020–2023 | 2024–2026 |
+|---|---|---|
+| ETH tanpa saringan | −4,6R (1.279 trade) | −6,0R (1.091 trade) |
+| ETH disaring | +7,9R (498 trade, win 48,0%) | +1,8R (512 trade, win 49,2%) |
+| ETH, BTC, BNB, SOL disaring, per trade | +0,020R | −0,025R |
+| XRP, ADA, DOGE, LTC, LINK disaring, per trade | −0,018R | −0,017R |
+
+- Membuang hari secara acak menghasilkan angka ETH yang sama bagus atau lebih baik dalam 24% (2020–2023) dan 36% (2024–2026) percobaan.
+- Turun terdalam di ETH sekitar 16,5R.
+
+Kode: `scripts/saring-e.mjs`.
+
+## Aturan 21.00 dengan untung dibiarkan jalan (29 Des 2026)
+
+**Kesimpulan: arah terbaik sejauh ini dari semua uji versi E, tetapi belum terbukti dan bukan aturan ber-win rate tinggi.**
+
+Entry 21.00 WIB searah EMA20 harian, tanpa TP. Keluar saat SL kena atau tren harian berbalik. 16 variasi (SL 0,6–3 ATR harian, SL tetap atau mengikuti harga, dengan atau tanpa saringan ADX dan funding). Dipilih dari ETH, BTC, BNB, SOL 2020–2023 menurut nilai t bulanan: SL 2 ATR yang mengikuti harga, dengan saringan.
+
+| Terpilih | 2020–2023 | 2024–2026 |
+|---|---|---|
+| ETH | +9,4R (125 trade, win 37,6%) | +11,0R (108 trade, win 34,3%) |
+| ETH, BTC, BNB, SOL | +67,7R (510 trade) | +33,3R (457 trade, win 33,9%, turun terdalam 21,4R) |
+| XRP, ADA, DOGE, LTC, LINK | +13,0R | +1,0R (turun terdalam sekitar 33R) |
+
+- 15 dari 16 variasi untung di empat koin pada kedua periode, dan 16 dari 16 untung di ETH pada kedua periode. Jadi hasilnya tidak bergantung pada satu pilihan angka.
+- Nilai t bulanan empat koin: 2,44 lalu 1,29. Untung empat koin 2024–2026 hampir semuanya dari 2026 (2024 −2,5R, 2025 +3,6R, 2026 +31,6R).
+- ETH 2024–2026 tanpa 3 trade terbaik: −1,2R. Posisi rata-rata bertahan sekitar 7 hari.
+- Koin dan periode ini sudah dipakai menilai ide lain, jadi bukan data uji yang bersih.
+- Fee maker 0,02% pada aturan 1:1 yang disaring: ETH +13,9R dan +8,5R, empat koin +61,8R dan −19,9R. Angka ini menganggap semua limit terisi.
+
+Kode: `scripts/jalan-e.mjs`.
