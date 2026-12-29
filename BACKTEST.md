@@ -178,3 +178,35 @@ Entry 21.00 WIB searah EMA20 harian, tanpa TP. Keluar saat SL kena atau tren har
 - Fee maker 0,02% pada aturan 1:1 yang disaring: ETH +13,9R dan +8,5R, empat koin +61,8R dan −19,9R. Angka ini menganggap semua limit terisi.
 
 Kode: `scripts/jalan-e.mjs`.
+
+# Uji versi F: bagian sideways (29 Des 2026)
+
+**Kesimpulan: tidak layak dipasang. Tidak satu pun dari 96 variasi untung di 2020–2023, dan tidak ada yang untung di kedua periode.**
+
+Ide Zaenal: saat tren posisi ditahan (versi E), saat sideways main kecil bolak-balik di dalam rentang. Sideways = ADX 4 jam rendah. Long 10% dari batas bawah rentang, short 10% dari batas atas, SL di luar rentang, target minimal 1% dari harga, paling lama 7 hari. Biaya sama seperti uji versi E.
+
+96 variasi: rentang 1/3/7 hari, limit di tepi atau tunggu harga memantul, SL 0,15/0,4 × lebar rentang di luar batas, TP di tengah atau di 80% rentang, ADX di bawah 20/25, ditutup atau tidak saat ADX naik di atas 25. Dipilih dari ETH, BTC, BNB, SOL Jul 2020 – 2023 menurut nilai t bulanan. Terpilih: rentang 7 hari, tunggu pantulan, SL 0,15, TP 80%, ADX di bawah 20.
+
+| Terpilih, berdiri sendiri | 2020–2023 | 2024 – 27 Des 2026 |
+|---|---|---|
+| ETH | +7,8R (157 trade) | +11,0R (132 trade, win 35,6%) |
+| ETH, BTC, BNB, SOL | −54,0R (595 trade) | +0,8R (525 trade, win 32,4%, turun terdalam 47,3R) |
+| XRP, ADA, DOGE, LTC, LINK | −92,1R | −87,1R |
+
+- Untung di empat koin: 0 dari 96 variasi (2020–2023), 1 dari 96 (2024–2026). Tanpa biaya pun tidak ada yang untung di keduanya, jadi masalahnya bukan hanya fee.
+- ETH untung di kedua periode pada 4 dari 96 variasi. Itu sedikit dan tidak berulang di koin lain.
+- Saringan ADX memang mengurangi rugi: aturan yang sama tanpa saringan −212,1R / −163,8R, hanya saat ADX di atas 25 −181,2R / −124,3R.
+
+Digabung dengan versi E (sideways hanya saat koin itu tidak punya posisi tren, ditutup kalau posisi tren dibuka). Tren 25rb, sideways 15rb per trade, empat koin:
+
+| | 2020–2023 | 2024–2026 |
+|---|---|---|
+| Tren saja | +1.686rb, turun terdalam 286rb | +833rb, turun terdalam 535rb |
+| Sideways saja | −57rb (315 trade) | +363rb (302 trade), turun terdalam 361rb |
+| Gabungan | +1.629rb, turun terdalam 300rb | +1.197rb, turun terdalam 610rb |
+
+- Dalam bentuk gabungan, 2 dari 96 variasi untung di kedua periode pada empat koin, dan 0 dari 96 pada lima koin lain. Nilai t bulanan bagian sideways terpilih: −0,14 lalu 0,84.
+- Dicek dengan hitungan terpisah untuk dua variasi di ETH: 927 trade, semuanya sama. Entry acak dengan jarak SL dan TP yang sama menghasilkan kira-kira nol sebelum biaya.
+- Periode dan koin ini sudah berkali-kali dilihat, jadi bukan data uji yang bersih.
+
+Kode: `scripts/sideways-f.mjs` (perlu keluaran `scripts/jalan-e.mjs`).
