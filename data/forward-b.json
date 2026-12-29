@@ -1,7 +1,7 @@
 {
   "active": true,
   "days": 30,
-  "start": null,
+  "start": "2026-12-29",
   "rules": {
     "trend": "ema",
     "useA": true,
@@ -23,6 +23,18 @@
     "entryMode": "close",
     "cutoffHourWIB": 23
   },
-  "setup": null,
+  "setup": {
+    "date": "2026-12-29",
+    "auto": true,
+    "trend": "naik",
+    "price": 1573.85,
+    "adx": 20.74,
+    "sideways": true,
+    "setups": [],
+    "cutoffHourWIB": 23,
+    "activeFrom": "2026-12-29T00:00:00.000Z",
+    "updatedAt": "2026-12-29T00:00:05.056Z",
+    "note": "Simulasi versi B · tren 4H naik · ADX 20,7 · menyamping, libur"
+  },
   "journal": []
 }
