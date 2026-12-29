@@ -58,3 +58,17 @@ Delapan variasi yang dicoba (total R untuk D):
 | Level yang terlalu dekat dilompati, bukan dilewati | −8,8 | +11,8 |
 
 Kode: `assets/versid.js`, `scripts/backtest-d.mjs`.
+
+# Mencari SL dan TP terbaik (29 Des 2026)
+
+**Kesimpulan: tidak ada angka optimal yang terbukti. SL 1,5 ATR dengan TP level harian (versi D) tetap jadi pilihan karena paling konsisten di empat koin.**
+
+55 kombinasi SL (1–3 ATR) dan cara keluar (TP tetap, SL naik ke entry, trailing, level harian) dengan entry versi B di ETH, Jul 2020 – Des 2026. Yang terbaik di ETH: SL 2 ATR, TP 1:6, SL ke entry setelah untung 2R. Aturan yang sama lalu dicoba di koin yang tidak dipakai memilih. Angka total R:
+
+| | ETH | BTC | BNB | SOL (sejak Jul 2021) |
+|---|---|---|---|---|
+| Versi B | −11,6 | +29,3 | +17,8 | +35,2 |
+| Versi D | +46,1 | +71,4 | +39,0 | +26,0 |
+| SL 2 ATR, 1:6, SL ke entry | +56,0 | +38,4 | +36,0 | −7,1 |
+
+Harga koin-koin ini sering bergerak bersama, jadi buktinya tidak sekuat empat uji terpisah. Setelah 2024, versi D di BNB hanya +0,6R dan di SOL −4,2R. Funding tidak dihitung. Kode: `scripts/uji-tpsl.mjs`.
