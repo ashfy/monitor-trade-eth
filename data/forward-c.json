@@ -1,7 +1,7 @@
 {
   "active": true,
   "days": 30,
-  "start": null,
+  "start": "2026-12-29",
   "rules": {
     "manual": true
   },
@@ -17,6 +17,40 @@
     "entryMode": "close",
     "cutoffHourWIB": 23
   },
-  "setup": null,
+  "setup": {
+    "date": "2026-12-29",
+    "auto": true,
+    "trend": "naik",
+    "reason": "Struktur 4H masih naik dari 1304 dengan low yang makin tinggi (1445, 1481, 1519), walau koreksi dari puncak 1618 cukup dalam. Harga memantul dari 1519 dan menembus resistance 1555, sekarang di 1574 dekat penahan 1583-1588. Setup utama menunggu pullback ke bekas resistance 1554-1561 dengan target sebelum 1583. Alternatifnya ikut breakout di atas 1589 dengan target sebelum puncak 1618; risikonya ada penahan antara di 1600-1605.",
+    "setups": [
+      {
+        "id": "A",
+        "name": "Long pullback",
+        "side": "long",
+        "kind": "rejection",
+        "zone": [
+          1554,
+          1561
+        ],
+        "trigger": 1562,
+        "sl": 1548.5,
+        "tp": 1582
+      },
+      {
+        "id": "B",
+        "name": "Long breakout",
+        "side": "long",
+        "kind": "breakout",
+        "trigger": 1589,
+        "sl": 1572,
+        "tp": 1615
+      }
+    ],
+    "cutoffHourWIB": 23,
+    "activeFrom": "2026-12-29T00:00:00.000Z",
+    "updatedAt": "2026-12-29T00:14:01.813Z",
+    "price": 1573.85,
+    "note": "Struktur 4H masih naik dari 1304 dengan low yang makin tinggi (1445, 1481, 1519), walau koreksi dari puncak 1618 cukup dalam. Harga memantul dari 1519 dan menembus resistance 1555, sekarang di 1574 dekat penahan 1583-1588. Setup utama menunggu pullback ke bekas resistance 1554-1561 dengan target sebelum 1583. Alternatifnya ikut breakout di atas 1589 dengan target sebelum puncak 1618; risikonya ada penahan antara di 1600-1605."
+  },
   "journal": []
 }
