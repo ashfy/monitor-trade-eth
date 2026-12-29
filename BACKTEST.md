@@ -140,3 +140,21 @@ Wajib masuk tiap hari pukul 07.00, 14.00, atau 21.00 WIB. SL 0,3 atau 0,6 ATR ha
 - TP didekatkan (07.00, tren harian, SL 0,6 ATR, 2024–2026): win rate naik dari 48,6% (1:1) ke 88,6% (TP 0,1 × SL), hasilnya tetap −15,9R sampai −41,3R.
 
 Kode: `scripts/harian-e.mjs`.
+
+## Menyaring hari untuk aturan 21.00 (29 Des 2026)
+
+**Kesimpulan: di ETH kira-kira impas, belum bisa dibedakan dari membuang hari secara acak.**
+
+Dasar: masuk 21.00 WIB searah tren harian (EMA20), SL 0,6 ATR harian, 1:1, paling lama 24 jam. 16 saringan tunggal, 6 gabungan, dan 1 variasi TP 1:2 dinilai dari ETH, BTC, BNB, SOL Jul 2020 – 2023. Terpilih: ADX 4 jam di atas 25 dan funding tidak ramai ke arah yang sama (funding searah posisi di bawah 0,015% per 8 jam).
+
+| | 2020–2023 | 2024–2026 |
+|---|---|---|
+| ETH tanpa saringan | −4,6R (1.279 trade) | −6,0R (1.091 trade) |
+| ETH disaring | +7,9R (498 trade, win 48,0%) | +1,8R (512 trade, win 49,2%) |
+| ETH, BTC, BNB, SOL disaring, per trade | +0,020R | −0,025R |
+| XRP, ADA, DOGE, LTC, LINK disaring, per trade | −0,018R | −0,017R |
+
+- Membuang hari secara acak menghasilkan angka ETH yang sama bagus atau lebih baik dalam 24% (2020–2023) dan 36% (2024–2026) percobaan.
+- Turun terdalam di ETH sekitar 16,5R.
+
+Kode: `scripts/saring-e.mjs`.

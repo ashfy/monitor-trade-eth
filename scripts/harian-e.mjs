@@ -2,12 +2,13 @@
 // Wajib trade tiap hari, TP:SL 1:1. Yang dicari: penentu arah dengan win rate tertinggi. Dipilih di ETH Jul 2020 - 2023, dicek di 2024-2026.
 import { writeFileSync } from "node:fs";
 import { load, FEE, SLIP, PILIH, CEK } from "./backtest-e.mjs";
-const D = 864e5, S = ["ETH", "BTC", "BNB", "SOL", "XRP", "ADA", "DOGE", "LTC", "LINK"], dir = process.argv[2];
-const M = Object.fromEntries(S.map((s) => [s, load(dir, s)]));
+export const S = ["ETH", "BTC", "BNB", "SOL", "XRP", "ADA", "DOGE", "LTC", "LINK"];
+const D = 864e5, dir = process.argv[2];
+export const M = Object.fromEntries(S.map((s) => [s, load(dir, s)]));
 const JAM = [7, 14, 21], SL = [0.3, 0.6]; // jam entry WIB dan jarak SL dalam ATR harian. Ditutup paksa sebelum entry besok.
 
 // Satu trade dari harga tutup candle i. rr = TP dibanding SL.
-function trade(m, i, d, k, rr = 1) {
+export function trade(m, i, d, k, rr = 1) {
   const e = m.all[i].c, sl = e - d * k, tp = e + d * k * rr;
   let x = null, res = "waktu", j = i + 1;
   for (; j <= i + 95; j++) { const c = m.all[j]; if (d > 0 ? c.l <= sl : c.h >= sl) { x = sl; res = "sl"; break; } if (d > 0 ? c.h >= tp : c.l <= tp) { x = tp; res = "tp"; break; } }
@@ -17,7 +18,7 @@ function trade(m, i, d, k, rr = 1) {
   return { g, R: g - ((e + x) * FEE + (res === "tp" ? 0 : x * SLIP) + f) / k };
 }
 const btcAt = (m, i) => i + Math.round((m.all[0].t - M.BTC.all[0].t) / 9e5);
-function fitur(m, i) {
+export function fitur(m, i) {
   const c = m.all, a = m.atrD[i], p = c[i].c, b = M.BTC, bi = btcAt(m, i), mv = (n) => (p - c[i - n].c) / a, h = Math.floor(c[i].t / 36e5);
   let f = 0; for (let k = h; k > h - 8; k--) if (m.fund.has(k)) f = m.fund.get(k);
   let hi = -Infinity, lo = Infinity; for (let k = i - 95; k <= i; k++) { hi = Math.max(hi, c[k].h); lo = Math.min(lo, c[k].l); }
@@ -32,10 +33,11 @@ export const ARAH = {
   "ikut gerak BTC 24 jam": (f) => sg(f[11]), "lawan funding": (f) => -sg(f[10] - 0.5),
   "lawan RSI 15 menit": (f) => -sg(f[9]), "suara terbanyak (tren harian, 4 jam, 7 hari)": (f) => sg(f[8] + (f[7] || f[8]) + sg(f[4])),
 };
-function hari(m, jam, from, to) { const out = [], s = m.all[0].t; for (let d = Math.max(from, s + 60 * D); d < to; d += D) { const i = Math.round((d - s) / 9e5) + (jam - 7) * 4 - 1; if (i + 96 < m.all.length && btcAt(m, i) > 5760) out.push(i); } return out; }
-const ring = (a) => ({ n: a.length, win: +(100 * a.filter((x) => x.R > 0).length / a.length).toFixed(1), kotor: +(a.reduce((q, x) => q + x.g, 0) / a.length).toFixed(3), avg: +(a.reduce((q, x) => q + x.R, 0) / a.length).toFixed(3), R: +a.reduce((q, x) => q + x.R, 0).toFixed(1) });
+export function hari(m, jam, from, to) { const out = [], s = m.all[0].t; for (let d = Math.max(from, s + 60 * D); d < to; d += D) { const i = Math.round((d - s) / 9e5) + (jam - 7) * 4 - 1; if (i + 96 < m.all.length && btcAt(m, i) > 5760) out.push(i); } return out; }
+export const ring = (a) => ({ n: a.length, win: +(100 * a.filter((x) => x.R > 0).length / a.length).toFixed(1), kotor: +(a.reduce((q, x) => q + x.g, 0) / a.length).toFixed(3), avg: +(a.reduce((q, x) => q + x.R, 0) / a.length).toFixed(3), R: +a.reduce((q, x) => q + x.R, 0).toFixed(1) });
 const uji = (m, jam, sl, fn, p) => hari(m, jam, ...p).map((i) => ({ t: m.all[i].t, ...trade(m, i, fn(fitur(m, i), i), sl * m.atrD[i]) }));
 
+if (import.meta.url === `file://${process.argv[1]}`) {
 const rows = [];
 for (const jam of JAM) for (const sl of SL) for (const [n, fn] of Object.entries(ARAH)) rows.push({ n, jam, sl, fn, a: ring(uji(M.ETH, jam, sl, fn, PILIH)), b: ring(uji(M.ETH, jam, sl, fn, CEK)) });
 rows.sort((x, y) => y.a.win - x.a.win);
@@ -66,3 +68,4 @@ for (const jam of JAM) for (const sl of SL) {
 console.log("TP lebih dekat, ETH 24-26:"); const dekat = [1, 0.5, 0.33, 0.2, 0.1].map((rr) => { const a = hari(M.ETH, 7, ...CEK).map((i) => ({ t: M.ETH.all[i].t, ...trade(M.ETH, i, M.ETH.upD[i], 0.6 * M.ETH.atrD[i], rr) })); return { rr, ...ring(a), seri: a.map((x) => [x.t, x.R]) }; });
 console.table(dekat.map(({ seri, ...x }) => x));
 if (process.argv[3]) writeFileSync(process.argv[3], JSON.stringify({ rows: rows.map(({ fn, ...r }) => r), dekat }));
+}
