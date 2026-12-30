@@ -1,9 +1,9 @@
 {
-  "date": "2026-12-29",
-  "trend": "naik",
-  "reason": "Struktur 4H masih naik dari 1304 dengan low yang makin tinggi (1445, 1481, 1519), walau koreksi dari puncak 1618 cukup dalam. Harga memantul dari 1519 dan menembus resistance 1555, sekarang di 1574 dekat penahan 1583-1588. Setup utama menunggu pullback ke bekas resistance 1554-1561 dengan target sebelum 1583. Alternatifnya ikut breakout di atas 1589 dengan target sebelum puncak 1618; risikonya ada penahan antara di 1600-1605.",
+  "date": "2026-12-30",
+  "trend": "turun",
+  "reason": "Sejak puncak 1618, struktur 4H membentuk puncak lebih rendah di 1587 dan harga kembali menekan low 1519-1523. Area 1549-1562 berkali-kali menolak harga di 1H dan 15M, jadi short saat retest gagal menjadi rencana utama dengan TP sebelum support 1519. Alternatifnya short bila 1519 jebol, dengan target sebelum low 1481; area 1500 bisa menahan sementara.",
   "setups": [
-    { "id": "A", "name": "Long pullback", "side": "long", "kind": "rejection", "zone": [1554, 1561], "trigger": 1562, "sl": 1548.5, "tp": 1582 },
-    { "id": "B", "name": "Long breakout", "side": "long", "kind": "breakout", "trigger": 1589, "sl": 1572, "tp": 1615 }
+    { "id": "A", "name": "Short retest 1549-1562", "side": "short", "kind": "rejection", "zone": [1549, 1562], "trigger": 1548, "sl": 1566, "tp": 1521 },
+    { "id": "B", "name": "Short breakdown 1519", "side": "short", "kind": "breakout", "trigger": 1518, "sl": 1541, "tp": 1483 }
   ]
 }
