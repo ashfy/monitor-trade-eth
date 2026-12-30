@@ -1,7 +1,7 @@
 {
   "active": true,
   "days": 30,
-  "start": null,
+  "start": "2026-12-30",
   "rules": {
     "trend": "ema",
     "useA": true,
@@ -34,6 +34,18 @@
     "entryMode": "close",
     "cutoffHourWIB": 23
   },
-  "setup": null,
+  "setup": {
+    "date": "2026-12-30",
+    "auto": true,
+    "trend": "tidak jelas",
+    "price": 1537.18,
+    "adx": 16.01,
+    "sideways": true,
+    "setups": [],
+    "cutoffHourWIB": 23,
+    "activeFrom": "2026-12-30T00:00:00.000Z",
+    "updatedAt": "2026-12-30T00:00:10.604Z",
+    "note": "Simulasi versi D · tren 4H tidak jelas · ADX 16,0 · menyamping, libur"
+  },
   "journal": []
 }
