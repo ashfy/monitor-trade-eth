@@ -35,17 +35,17 @@
     "cutoffHourWIB": 23
   },
   "setup": {
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "auto": true,
-    "trend": "tidak jelas",
-    "price": 1537.18,
-    "adx": 16.01,
+    "trend": "naik",
+    "price": 1595.48,
+    "adx": 15.72,
     "sideways": true,
     "setups": [],
     "cutoffHourWIB": 23,
-    "activeFrom": "2026-12-30T00:00:00.000Z",
-    "updatedAt": "2026-12-30T00:00:10.604Z",
-    "note": "Simulasi versi D · tren 4H tidak jelas · ADX 16,0 · menyamping, libur"
+    "activeFrom": "2026-12-31T00:00:00.000Z",
+    "updatedAt": "2026-12-31T00:00:09.441Z",
+    "note": "Simulasi versi D · tren 4H naik · ADX 15,7 · menyamping, libur"
   },
   "journal": []
 }
