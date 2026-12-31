@@ -18,39 +18,43 @@
     "cutoffHourWIB": 23
   },
   "setup": {
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "auto": true,
-    "trend": "turun",
-    "reason": "Sejak puncak 1618, struktur 4H membentuk puncak lebih rendah di 1587 dan harga kembali menekan low 1519-1523. Area 1549-1562 berkali-kali menolak harga di 1H dan 15M, jadi short saat retest gagal menjadi rencana utama dengan TP sebelum support 1519. Alternatifnya short bila 1519 jebol, dengan target sebelum low 1481; area 1500 bisa menahan sementara.",
+    "trend": "menyamping",
+    "reason": "Struktur 4H sejak 24 Desember bergerak dalam rentang sekitar 1520–1626 tanpa urutan puncak dan low yang jelas. Harga 1595 sekarang dekat atap: area 1600–1618 berkali-kali menolak harga (24, 26, 27, dan 28 Desember), jadi setup utama adalah short kalau harga masuk zona itu lalu candle 15M tutup kembali di bawah 1598. Alternatifnya long kalau harga turun ke support 1550–1562, yang menahan harga semalam, lalu tutup kembali di atas 1565.",
     "setups": [
       {
         "id": "A",
-        "name": "Short retest 1549-1562",
+        "name": "Short tolak atap rentang",
         "side": "short",
         "kind": "rejection",
         "zone": [
-          1549,
-          1562
+          1602,
+          1618
         ],
-        "trigger": 1548,
-        "sl": 1566,
-        "tp": 1521
+        "trigger": 1598,
+        "sl": 1624,
+        "tp": 1558
       },
       {
         "id": "B",
-        "name": "Short breakdown 1519",
-        "side": "short",
-        "kind": "breakout",
-        "trigger": 1518,
-        "sl": 1541,
-        "tp": 1483
+        "name": "Long pantulan support",
+        "side": "long",
+        "kind": "rejection",
+        "zone": [
+          1550,
+          1562
+        ],
+        "trigger": 1565,
+        "sl": 1544,
+        "tp": 1597
       }
     ],
     "cutoffHourWIB": 23,
-    "activeFrom": "2026-12-30T00:00:00.000Z",
-    "updatedAt": "2026-12-30T00:14:02.500Z",
-    "price": 1537.18,
-    "note": "Sejak puncak 1618, struktur 4H membentuk puncak lebih rendah di 1587 dan harga kembali menekan low 1519-1523. Area 1549-1562 berkali-kali menolak harga di 1H dan 15M, jadi short saat retest gagal menjadi rencana utama dengan TP sebelum support 1519. Alternatifnya short bila 1519 jebol, dengan target sebelum low 1481; area 1500 bisa menahan sementara."
+    "activeFrom": "2026-12-31T00:00:00.000Z",
+    "updatedAt": "2026-12-31T00:13:02.343Z",
+    "price": 1595.48,
+    "note": "Struktur 4H sejak 24 Desember bergerak dalam rentang sekitar 1520–1626 tanpa urutan puncak dan low yang jelas. Harga 1595 sekarang dekat atap: area 1600–1618 berkali-kali menolak harga (24, 26, 27, dan 28 Desember), jadi setup utama adalah short kalau harga masuk zona itu lalu candle 15M tutup kembali di bawah 1598. Alternatifnya long kalau harga turun ke support 1550–1562, yang menahan harga semalam, lalu tutup kembali di atas 1565."
   },
   "journal": []
 }
