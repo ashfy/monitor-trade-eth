@@ -52,5 +52,23 @@
     "price": 1599,
     "note": "Struktur 4H masih naik: low makin tinggi (1445, 1519, 1523, 1576) dan puncak baru di 1660, walau semalam terkoreksi tajam dari 1652 ke 1576. Area 1576-1588 menahan harga berkali-kali di 1H dan 15M, jadi long utama menunggu retest area itu dengan SL di bawah low 1576 dan TP sebelum bekas support 1625. Alternatifnya long kalau 15M tutup di atas puncak pantulan 1610-1614, dengan TP sebelum puncak 1652. Risikonya, 1610 sempat menolak harga pagi ini dan bisa menahan setup A sebelum TP."
   },
-  "journal": []
+  "journal": [
+    {
+      "id": "2027-01-01-A",
+      "date": "2027-01-01",
+      "side": "long",
+      "setup": "Long retest support",
+      "entry": 1590.08,
+      "sl": 1570,
+      "tp": 1622,
+      "exit": 1622,
+      "qty": 0.1491,
+      "result": "tp",
+      "pnlIdr": 75483,
+      "openedAt": "2027-01-01T01:30:00.000Z",
+      "closedAt": "2027-01-01T13:15:00.000Z",
+      "source": "simulasi (binance-futures)",
+      "note": ""
+    }
+  ]
 }
