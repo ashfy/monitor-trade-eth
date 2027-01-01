@@ -23,40 +23,40 @@
     "cutoffHourWIB": 23
   },
   "setup": {
-    "date": "2026-12-31",
+    "date": "2027-01-01",
     "auto": true,
     "trend": "naik",
-    "price": 1595.48,
-    "adx": 15.72,
+    "price": 1599,
+    "adx": 18.25,
     "sideways": false,
     "setups": [
       {
         "id": "A",
         "side": "long",
         "kind": "rejection",
-        "trigger": 1541.63,
-        "sl": 1498.8,
-        "tp": 1614.44,
+        "trigger": 1585.56,
+        "sl": 1537.08,
+        "tp": 1667.97,
         "name": "Long rejection",
         "zone": [
-          1524.49,
-          1541.63
+          1566.16,
+          1585.56
         ]
       },
       {
         "id": "B",
         "side": "long",
         "kind": "breakout",
-        "trigger": 1602.82,
-        "sl": 1559.99,
-        "tp": 1675.63,
+        "trigger": 1659.84,
+        "sl": 1611.36,
+        "tp": 1742.26,
         "name": "Long breakout"
       }
     ],
     "cutoffHourWIB": 23,
-    "activeFrom": "2026-12-31T00:00:00.000Z",
-    "updatedAt": "2026-12-31T00:00:02.002Z",
-    "note": "Simulasi versi A · tren 4H naik · ADX 15,7"
+    "activeFrom": "2027-01-01T00:00:00.000Z",
+    "updatedAt": "2027-01-01T00:00:01.663Z",
+    "note": "Simulasi versi A · tren 4H naik · ADX 18,3"
   },
   "journal": [
     {
