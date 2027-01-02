@@ -23,40 +23,17 @@
     "cutoffHourWIB": 23
   },
   "setup": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "auto": true,
-    "trend": "naik",
-    "price": 1599,
-    "adx": 18.25,
+    "trend": "tidak jelas",
+    "price": 1549.37,
+    "adx": 16.39,
     "sideways": false,
-    "setups": [
-      {
-        "id": "A",
-        "side": "long",
-        "kind": "rejection",
-        "trigger": 1585.56,
-        "sl": 1537.08,
-        "tp": 1667.97,
-        "name": "Long rejection",
-        "zone": [
-          1566.16,
-          1585.56
-        ]
-      },
-      {
-        "id": "B",
-        "side": "long",
-        "kind": "breakout",
-        "trigger": 1659.84,
-        "sl": 1611.36,
-        "tp": 1742.26,
-        "name": "Long breakout"
-      }
-    ],
+    "setups": [],
     "cutoffHourWIB": 23,
-    "activeFrom": "2027-01-01T00:00:00.000Z",
-    "updatedAt": "2027-01-01T00:00:01.663Z",
-    "note": "Simulasi versi A · tren 4H naik · ADX 18,3"
+    "activeFrom": "2027-01-02T00:15:00.000Z",
+    "updatedAt": "2027-01-02T00:15:01.841Z",
+    "note": "Simulasi versi A · tren 4H tidak jelas · ADX 16,4"
   },
   "journal": [
     {
@@ -73,6 +50,23 @@
       "pnlIdr": -51969,
       "openedAt": "2026-12-29T03:45:00.000Z",
       "closedAt": "2026-12-29T08:00:00.000Z",
+      "source": "simulasi (binance-futures)",
+      "note": ""
+    },
+    {
+      "id": "2027-01-01-A",
+      "date": "2027-01-01",
+      "side": "long",
+      "setup": "Long rejection",
+      "entry": 1590.08,
+      "sl": 1537.08,
+      "tp": 1667.97,
+      "exit": 1537.08,
+      "qty": 0.0565,
+      "result": "sl",
+      "pnlIdr": -51475,
+      "openedAt": "2027-01-01T01:30:00.000Z",
+      "closedAt": "2027-01-02T00:00:00.000Z",
       "source": "simulasi (binance-futures)",
       "note": ""
     }
