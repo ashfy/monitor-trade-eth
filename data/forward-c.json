@@ -73,6 +73,23 @@
       "closedAt": "2027-01-01T13:15:00.000Z",
       "source": "simulasi (binance-futures)",
       "note": ""
+    },
+    {
+      "id": "2027-01-02-B",
+      "date": "2027-01-02",
+      "side": "long",
+      "setup": "Long dasar rentang",
+      "entry": 1535.6,
+      "sl": 1511,
+      "tp": 1569,
+      "exit": 1511,
+      "qty": 0.1217,
+      "result": "sl",
+      "pnlIdr": -53096,
+      "openedAt": "2027-01-02T00:15:00.000Z",
+      "closedAt": "2027-01-02T14:00:00.000Z",
+      "source": "simulasi (binance-futures)",
+      "note": ""
     }
   ]
 }
