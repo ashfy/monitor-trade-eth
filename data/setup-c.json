@@ -1,9 +1,9 @@
 {
-  "date": "2027-01-01",
-  "trend": "naik",
-  "reason": "Struktur 4H masih naik: low makin tinggi (1445, 1519, 1523, 1576) dan puncak baru di 1660, walau semalam terkoreksi tajam dari 1652 ke 1576. Area 1576-1588 menahan harga berkali-kali di 1H dan 15M, jadi long utama menunggu retest area itu dengan SL di bawah low 1576 dan TP sebelum bekas support 1625. Alternatifnya long kalau 15M tutup di atas puncak pantulan 1610-1614, dengan TP sebelum puncak 1652. Risikonya, 1610 sempat menolak harga pagi ini dan bisa menahan setup A sebelum TP.",
+  "date": "2027-01-02",
+  "trend": "menyamping",
+  "reason": "Di 4H harga bolak-balik dalam rentang besar sekitar 1520–1660, dan puncak terakhir 1630 lebih rendah dari 1660. Dini hari ini harga jatuh tajam dari 1610 ke 1542 dan menembus low 1576, sehingga area 1572–1582 kini menjadi resistance. Setup utama adalah short kalau area itu dites ulang lalu ditolak. Alternatifnya long di dasar rentang 1520–1532, yang menahan harga pada 28–30 Desember, kalau candle 15M tutup kembali di atasnya.",
   "setups": [
-    { "id": "A", "name": "Long retest support", "side": "long", "kind": "rejection", "zone": [1576, 1588], "trigger": 1590, "sl": 1570, "tp": 1622 },
-    { "id": "B", "name": "Long breakout", "side": "long", "kind": "breakout", "trigger": 1615, "sl": 1593, "tp": 1649 }
+    { "id": "A", "name": "Short retest", "side": "short", "kind": "rejection", "zone": [1572, 1582], "trigger": 1570, "sl": 1591, "tp": 1538 },
+    { "id": "B", "name": "Long dasar rentang", "side": "long", "kind": "rejection", "zone": [1520, 1532], "trigger": 1534, "sl": 1511, "tp": 1569 }
   ]
 }
