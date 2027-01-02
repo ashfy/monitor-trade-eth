@@ -35,17 +35,17 @@
     "cutoffHourWIB": 23
   },
   "setup": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "auto": true,
-    "trend": "naik",
-    "price": 1599,
-    "adx": 18.25,
+    "trend": "tidak jelas",
+    "price": 1549.37,
+    "adx": 16.39,
     "sideways": true,
     "setups": [],
     "cutoffHourWIB": 23,
-    "activeFrom": "2027-01-01T00:00:00.000Z",
-    "updatedAt": "2027-01-01T00:00:12.096Z",
-    "note": "Simulasi versi D · tren 4H naik · ADX 18,3 · menyamping, libur"
+    "activeFrom": "2027-01-02T00:00:00.000Z",
+    "updatedAt": "2027-01-02T00:00:14.525Z",
+    "note": "Simulasi versi D · tren 4H tidak jelas · ADX 16,4 · menyamping, libur"
   },
   "journal": []
 }
